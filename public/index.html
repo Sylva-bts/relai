@@ -1,0 +1,1549 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#075b3d" />
+    <title>Relais Santé — Votre santé, simplement</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap");
+      :root {
+        --green: #086242;
+        --deep: #064a32;
+        --mint: #eaf6ef;
+        --line: #c9e4d5;
+        --ink: #15352b;
+        --muted: #63776f;
+        --red: #c92c3b;
+        --paper: #f5f8f5;
+        --white: #fff;
+        --shadow: 0 18px 55px #13422d12;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: "DM Sans", sans-serif;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      .top {
+        height: 38px;
+        background: var(--deep);
+        color: #fff;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 max(calc((100vw - 1180px) / 2), 22px);
+        font-size: 13px;
+      }
+      .top span:last-child {
+        opacity: 0.9;
+      }
+      .nav {
+        height: 76px;
+        background: white;
+        border-bottom: 1px solid #e7eee9;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 max(calc((100vw - 1180px) / 2), 22px);
+        position: sticky;
+        top: 0;
+        z-index: 5;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font:
+          800 25px Manrope,
+          sans-serif;
+        color: var(--green);
+        letter-spacing: -1px;
+      }
+      .brandmark {
+        width: 42px;
+        height: 42px;
+        background: var(--green);
+        color: white;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        font-size: 27px;
+      }
+      .brand b {
+        height: 32px;
+        width: 3px;
+        background: #ed8e35;
+      }
+      .navright {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+      }
+      .navlink {
+        border: 0;
+        background: none;
+        color: #456057;
+        padding: 10px 12px;
+        font-weight: 600;
+      }
+      .authlink { border: 1px solid var(--line); border-radius: 20px; background: #fff; color: var(--green); padding: 9px 13px; font-weight: 700; text-decoration: none; }
+      .mic.listening { background: #c92c3b; transform: scale(1.06); }
+      .avatar {
+        width: 42px;
+        height: 42px;
+        border: 0;
+        border-radius: 50%;
+        background: #dcf1e4;
+        color: var(--green);
+        font-size: 20px;
+      }
+      .container {
+        max-width: 1180px;
+        margin: auto;
+        padding: 22px 22px 56px;
+      }
+      .hero {
+        height: 245px;
+        border-radius: 24px;
+        position: relative;
+        overflow: hidden;
+        background:
+          linear-gradient(90deg, #093d2cdd 0%, #0b4b38b8 42%, #15463122 100%),
+          url("https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=1800&q=85")
+            center 38% / cover;
+        display: flex;
+        align-items: center;
+        padding: 42px;
+        color: white;
+      }
+      .hero h1 {
+        font: 800 clamp(34px, 5vw, 57px) / 1.05 Manrope;
+        margin: 0;
+        max-width: 500px;
+        letter-spacing: -2px;
+      }
+      .hero p {
+        font-size: 18px;
+        margin: 14px 0 0;
+        opacity: 0.9;
+      }
+      .searchbar {
+        margin: -27px 26px 24px;
+        position: relative;
+        background: white;
+        border: 2px solid #abd5bd;
+        border-radius: 50px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 0 20px;
+        box-shadow: var(--shadow);
+      }
+      .searchbar input {
+        border: 0;
+        outline: 0;
+        flex: 1;
+        min-width: 0;
+        font-size: 17px;
+        color: var(--ink);
+      }
+      .searchbar button {
+        border: 0;
+        background: var(--green);
+        color: white;
+        border-radius: 28px;
+        padding: 10px 18px;
+        font-weight: 700;
+      }
+      .voice-banner {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        background: linear-gradient(110deg, #086242, #064a32);
+        color: white;
+        border-radius: 20px;
+        padding: 18px 25px;
+        margin-bottom: 28px;
+      }
+      .mic {
+        width: 76px;
+        height: 76px;
+        border: 1px solid #a3f0c9;
+        background: #20a871;
+        color: #fff;
+        border-radius: 50%;
+        box-shadow: 0 0 0 6px #ffffff17;
+        display: grid;
+        place-items: center;
+        font-size: 30px;
+        flex: none;
+      }
+      .voice-banner h2 {
+        margin: 0;
+        font: 800 25px Manrope;
+      }
+      .voice-banner p {
+        margin: 3px 0 0;
+        opacity: 0.85;
+      }
+      .voice-banner .small {
+        margin-left: auto;
+        border: 1px solid #ffffff66;
+        background: transparent;
+        color: #fff;
+        border-radius: 22px;
+        padding: 11px 17px;
+        font-weight: 700;
+      }
+      .section-title {
+        font: 800 25px Manrope;
+        margin: 22px 0 15px;
+        letter-spacing: -0.6px;
+      }
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+      }
+      .tile {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 17px;
+        overflow: hidden;
+        text-align: left;
+        padding: 0;
+        color: var(--ink);
+        box-shadow: 0 3px 12px #0c48210a;
+        transition: 0.2s;
+      }
+      .tile:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--shadow);
+      }
+      .tileart {
+        height: 128px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(135deg, #dff2e6, #f3faf5);
+        font-size: 58px;
+      }
+      .tiletext {
+        padding: 13px 15px 16px;
+      }
+      .tiletext b {
+        display: block;
+        font: 800 17px Manrope;
+        color: var(--deep);
+      }
+      .tiletext span {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .notice {
+        margin-top: 20px;
+        background: #fff;
+        border: 1px solid #e1eae3;
+        border-radius: 14px;
+        padding: 16px 18px;
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .notice strong {
+        color: var(--ink);
+      }
+      .footer {
+        margin-top: 28px;
+        text-align: center;
+        color: #86958e;
+        font-size: 12px;
+      }
+      .page {
+        display: none;
+      }
+      .page.active {
+        display: block;
+      }
+      .back {
+        border: 0;
+        background: transparent;
+        color: var(--green);
+        font-weight: 700;
+        padding: 7px 0 15px;
+      }
+      .pagehead {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+        align-items: flex-start;
+        margin: 3px 0 20px;
+      }
+      .pagehead h1 {
+        font: 800 30px Manrope;
+        margin: 0;
+      }
+      .pagehead p {
+        color: var(--muted);
+        margin: 5px 0;
+      }
+      .btn {
+        border: 0;
+        background: var(--green);
+        color: #fff;
+        border-radius: 11px;
+        padding: 11px 16px;
+        font-weight: 700;
+      }
+      .btn.secondary {
+        background: #eaf5ee;
+        color: var(--green);
+      }
+      .btn.outline {
+        background: white;
+        border: 1px solid var(--line);
+        color: var(--green);
+      }
+      .filters {
+        display: flex;
+        gap: 9px;
+        flex-wrap: wrap;
+        margin: 14px 0;
+      }
+      .filter {
+        border: 1px solid var(--line);
+        background: #fff;
+        border-radius: 30px;
+        padding: 8px 14px;
+        color: #486157;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .filter.selected {
+        background: var(--green);
+        color: #fff;
+        border-color: var(--green);
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      .card {
+        background: white;
+        border: 1px solid #e4ece6;
+        border-radius: 16px;
+        padding: 18px;
+        box-shadow: 0 5px 18px #0c48210a;
+      }
+      .facility {
+        display: flex;
+        gap: 15px;
+      }
+      .facilityicon {
+        width: 64px;
+        height: 64px;
+        flex: none;
+        border-radius: 13px;
+        background: #eaf5ee;
+        display: grid;
+        place-items: center;
+        font-size: 31px;
+      }
+      .facility h3 {
+        margin: 0 0 4px;
+        font: 700 17px Manrope;
+      }
+      .sub {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .chips {
+        display: flex;
+        gap: 7px;
+        flex-wrap: wrap;
+        margin: 12px 0;
+      }
+      .chip {
+        border-radius: 30px;
+        background: #eff6f1;
+        color: #40614f;
+        padding: 5px 9px;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .hours {
+        font-size: 13px;
+        color: var(--muted);
+        line-height: 1.8;
+      }
+      .cardactions {
+        display: flex;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .cardactions .btn {
+        padding: 9px 12px;
+        font-size: 13px;
+      }
+      .formrow {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .field {
+        margin-bottom: 13px;
+      }
+      .field label {
+        display: block;
+        font-weight: 700;
+        font-size: 13px;
+        margin-bottom: 6px;
+      }
+      .field input,
+      .field select,
+      .field textarea {
+        width: 100%;
+        border: 1px solid #d8e5dc;
+        border-radius: 10px;
+        background: #fff;
+        padding: 11px 12px;
+        outline-color: #65aa81;
+        color: var(--ink);
+      }
+      .symptom-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 9px;
+      }
+      .symptom {
+        border: 1px solid var(--line);
+        background: #fff;
+        border-radius: 25px;
+        padding: 9px 13px;
+        color: #40594e;
+      }
+      .symptom.on {
+        background: #e7f4eb;
+        border-color: #4d9d6f;
+        color: var(--green);
+        font-weight: 700;
+      }
+      .result {
+        display: none;
+        margin-top: 18px;
+        border-radius: 14px;
+        padding: 17px;
+        background: #eef7f0;
+        border: 1px solid #cfe6d5;
+      }
+      .result.show {
+        display: block;
+      }
+      .result.danger {
+        background: #fff1ef;
+        border-color: #ffc4bc;
+      }
+      .result h3 {
+        margin: 0 0 6px;
+      }
+      .result p {
+        margin: 6px 0;
+        color: #40594e;
+        line-height: 1.55;
+      }
+      .chat {
+        height: 330px;
+        overflow: auto;
+        background: #f6faf7;
+        border-radius: 13px;
+        padding: 14px;
+        margin-bottom: 12px;
+      }
+      .bubble {
+        max-width: 83%;
+        padding: 11px 13px;
+        border-radius: 14px;
+        margin: 8px 0;
+        line-height: 1.45;
+        font-size: 14px;
+      }
+      .bot {
+        background: white;
+        border: 1px solid #e4ece6;
+      }
+      .user {
+        background: #dff2e6;
+        margin-left: auto;
+      }
+      .chatinput {
+        display: flex;
+        gap: 8px;
+      }
+      .chatinput input {
+        flex: 1;
+        min-width: 0;
+        border: 1px solid #d8e5dc;
+        border-radius: 25px;
+        padding: 12px;
+      }
+      .voicecontrols {
+        display: flex;
+        gap: 9px;
+        flex-wrap: wrap;
+        margin-top: 14px;
+      }
+      .list {
+        padding-left: 19px;
+        color: #50685d;
+        line-height: 1.8;
+      }
+      .badge {
+        display: inline-block;
+        background: #fff2d9;
+        color: #8d5a0c;
+        padding: 6px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .modalback {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: #0d241bb3;
+        z-index: 10;
+        align-items: center;
+        justify-content: center;
+        padding: 18px;
+      }
+      .modalback.open {
+        display: flex;
+      }
+      .modal {
+        background: #fff;
+        border-radius: 18px;
+        padding: 22px;
+        width: min(470px, 100%);
+        max-height: 90vh;
+        overflow: auto;
+      }
+      .modalhead {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .modalhead h2 {
+        margin: 0;
+        font: 800 21px Manrope;
+      }
+      .x {
+        border: 0;
+        background: #eff5f0;
+        border-radius: 50%;
+        width: 34px;
+        height: 34px;
+        font-size: 19px;
+      }
+      .toast {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translate(-50%, 120px);
+        transition: 0.3s;
+        background: #14392b;
+        color: #fff;
+        padding: 13px 18px;
+        border-radius: 10px;
+        z-index: 20;
+        box-shadow: var(--shadow);
+      }
+      .toast.show {
+        transform: translate(-50%, 0);
+      }
+      @media (max-width: 760px) {
+        .nav {
+          height: 65px;
+        }
+        .navlink {
+          display: none;
+        }
+        .hero {
+          height: 220px;
+          padding: 25px;
+          background-position: 58% center;
+        }
+        .hero h1 {
+          font-size: 39px;
+          max-width: 320px;
+        }
+        .hero p {
+          font-size: 15px;
+        }
+        .tiles {
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+        }
+        .tileart {
+          height: 105px;
+          font-size: 48px;
+        }
+        .tiletext {
+          padding: 10px;
+        }
+        .tiletext b {
+          font-size: 15px;
+        }
+        .voice-banner {
+          padding: 15px;
+          gap: 13px;
+        }
+        .mic {
+          width: 58px;
+          height: 58px;
+        }
+        .voice-banner h2 {
+          font-size: 20px;
+        }
+        .voice-banner .small {
+          display: none;
+        }
+        .searchbar {
+          margin-left: 7px;
+          margin-right: 7px;
+        }
+        .searchbar input {
+          font-size: 14px;
+        }
+        .searchbar button {
+          padding: 9px 12px;
+          font-size: 12px;
+        }
+        .grid2 {
+          grid-template-columns: 1fr;
+        }
+        .pagehead {
+          display: block;
+        }
+        .pagehead > .btn {
+          margin-top: 12px;
+        }
+        .container {
+          padding: 15px 14px 40px;
+        }
+        .top {
+          padding: 0 15px;
+        }
+        .formrow {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (min-width: 761px) {
+        .tiles {
+          grid-template-columns: repeat(4, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="top">
+      <span>●&nbsp; Relais Santé à votre écoute</span
+      ><span>Une santé plus proche de vous</span>
+    </div>
+    <nav class="nav">
+      <div class="brand">
+        <span class="brandmark">✚</span><b></b><span>Relais Santé</span>
+      </div>
+      <div class="navright">
+        <button class="navlink" onclick="showPage('home')">Accueil</button
+        ><button class="navlink" onclick="showPage('centres')">Centres</button
+        ><button class="navlink" onclick="showPage('services')">Services</button
+        ><a class="authlink" id="authLink" href="/formInscri.html">Créer un compte</a><button
+          class="avatar"
+          aria-label="Profil"
+          onclick="toast('Votre espace personnel arrive bientôt.')"
+        >
+          ●
+        </button>
+      </div>
+    </nav>
+    <main class="container">
+      <section id="home" class="page active">
+        <div class="hero">
+          <div>
+            <h1>Votre santé,<br />simplement.</h1>
+            <p>Des soins et des réponses, près de chez vous.</p>
+          </div>
+        </div>
+        <div class="searchbar">
+          <span style="font-size: 25px; color: var(--green)">⌕</span
+          ><input
+            id="quickSearch"
+            placeholder="Un centre, une ville, un service…"
+          /><button onclick="searchCenters()">Rechercher</button>
+        </div>
+        <div class="voice-banner">
+          <button
+            class="mic"
+            onpointerdown="voicePressStart(event)"
+            onpointerup="voicePressEnd(event)"
+            onpointercancel="voicePressCancel(event)"
+            oncontextmenu="return false"
+            aria-label="Parler à Relais"
+          >
+            🎙
+          </button>
+          <div>
+            <h2>Parler à Relais</h2>
+            <p>Je vous écoute et je vous réponds.</p>
+          </div>
+          <span class="small" aria-hidden="true">Touchez pour découvrir · maintenez pour parler</span>
+        </div>
+        <h2 class="section-title">Que souhaitez-vous faire&nbsp;?</h2>
+        <div class="tiles">
+          <button class="tile" onclick="showPage('centres')">
+            <div class="tileart">🏥</div>
+            <div class="tiletext">
+              <b>Trouver un centre</b
+              ><span>À proximité, horaires et accès</span>
+            </div>
+          </button>
+          <button class="tile" onclick="showPage('services')">
+            <div class="tileart">🩺</div>
+            <div class="tiletext">
+              <b>Voir les services</b
+              ><span>Des soins adaptés à vos besoins</span>
+            </div>
+          </button>
+          <button class="tile" onclick="showPage('rendezvous')">
+            <div class="tileart">🗓️</div>
+            <div class="tiletext">
+              <b>Prendre rendez-vous</b
+              ><span>Choisissez un créneau disponible</span>
+            </div>
+          </button>
+          <button class="tile" onclick="showPage('suivi')">
+            <div class="tileart">📋</div>
+            <div class="tiletext">
+              <b>Suivi médical IA</b><span>Comprendre vos symptômes</span>
+            </div>
+          </button>
+        </div>
+        <div style="margin-top: 17px">
+          <button
+            class="btn"
+            style="
+              background: #c92c3b;
+              width: 100%;
+              padding: 16px;
+              font-size: 16px;
+            "
+            onclick="showPage('alerte')"
+          >
+            🔔 &nbsp;Alerter mes 3 proches
+            <small style="font-weight: 400">— Messages et notifications</small>
+          </button>
+        </div>
+        <div class="notice">
+          <span>ℹ️</span>
+          <div>
+            <strong>Information santé</strong><br />Relais Santé vous aide à
+            trouver des informations et des soins. L’assistant ne remplace pas
+            un professionnel de santé. En cas d’urgence, contactez les services
+            d’urgence locaux.
+          </div>
+        </div>
+        <div class="footer">Relais Santé · Maquette de démonstration</div>
+      </section>
+
+      <section id="centres" class="page">
+        <button class="back" onclick="showPage('home')">
+          ← Retour à l’accueil
+        </button>
+        <div class="pagehead">
+          <div>
+            <h1>Trouver un centre</h1>
+            <p>
+              Repérez les centres de santé, leurs services et leurs horaires.
+            </p>
+          </div>
+          <button class="btn" onclick="locateMe()">◎ Me localiser</button>
+        </div>
+        <div class="searchbar" style="margin: 0 0 12px">
+          <span style="color: var(--green)">⌕</span
+          ><input
+            id="centerSearch"
+            placeholder="Ville, quartier ou nom du centre"
+            oninput="renderCenters()"
+          /><button onclick="searchCenters()">Rechercher</button>
+        </div>
+        <div class="filters">
+          <button class="filter selected" onclick="setFilter(this,'Tous')">
+            Tous les centres</button
+          ><button class="filter" onclick="setFilter(this,'Ouvert')">
+            Ouverts maintenant</button
+          ><button class="filter" onclick="setFilter(this,'Consultation')">
+            Consultation</button
+          ><button class="filter" onclick="setFilter(this,'Maternité')">
+            Maternité
+          </button>
+        </div>
+        <div id="geoStatus" class="sub" style="margin: 10px 2px 14px">
+          Activez la localisation pour classer les centres par distance.
+        </div>
+        <div class="grid2" id="centerList"></div>
+        <div class="notice">
+          <span>📍</span>
+          <div>
+            Les centres affichés sont des exemples de démonstration. Vérifiez
+            les horaires par téléphone avant de vous déplacer.
+          </div>
+        </div>
+      </section>
+
+      <section id="services" class="page">
+        <button class="back" onclick="showPage('home')">
+          ← Retour à l’accueil
+        </button>
+        <div class="pagehead">
+          <div>
+            <h1>Nos services de santé</h1>
+            <p>Choisissez un service pour trouver un centre adapté.</p>
+          </div>
+        </div>
+        <div class="tiles" id="serviceTiles"></div>
+      </section>
+
+      <section id="rendezvous" class="page">
+        <button class="back" onclick="showPage('home')">
+          ← Retour à l’accueil
+        </button>
+        <div class="pagehead">
+          <div>
+            <h1>Prendre rendez-vous</h1>
+            <p>Sélectionnez un centre et un créneau proposé.</p>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <div class="field">
+              <label for="rdvCenter">Centre de santé</label
+              ><select id="rdvCenter"></select>
+            </div>
+            <div class="field">
+              <label for="rdvService">Service souhaité</label
+              ><select id="rdvService">
+                <option>Consultation générale</option>
+                <option>Pédiatrie</option>
+                <option>Maternité</option>
+                <option>Vaccination</option>
+                <option>Soins infirmiers</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rdvDate">Date souhaitée</label
+              ><input type="date" id="rdvDate" />
+            </div>
+            <div class="field">
+              <label>Créneaux disponibles</label>
+              <div class="filters" id="slots"></div>
+            </div>
+            <div class="field">
+              <label for="rdvName">Votre nom</label
+              ><input id="rdvName" placeholder="Nom complet" />
+            </div>
+            <button class="btn" onclick="bookAppointment()">
+              Demander ce rendez-vous
+            </button>
+            <p class="sub">
+              La demande doit être confirmée par le centre. Aucune réservation
+              n’est envoyée depuis cette maquette.
+            </p>
+          </div>
+          <div class="card">
+            <h3 style="margin-top: 0">Comment ça marche&nbsp;?</h3>
+            <ol class="list">
+              <li>Choisissez le centre le plus pratique.</li>
+              <li>Indiquez le service et la date.</li>
+              <li>Sélectionnez un créneau disponible.</li>
+              <li>Appelez le centre pour confirmer votre venue.</li>
+            </ol>
+            <div class="notice">
+              <span>☎</span>
+              <div>
+                Pour les horaires à jour, contactez directement le centre
+                choisi.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="suivi" class="page">
+        <button class="back" onclick="showPage('home')">
+          ← Retour à l’accueil
+        </button>
+        <div class="pagehead">
+          <div>
+            <h1>Comprendre mes symptômes</h1>
+            <p>
+              Décrivez ce que vous ressentez pour recevoir une orientation
+              générale.
+            </p>
+          </div>
+          <span class="badge">Aide d’orientation</span>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <div class="field">
+              <label
+                >Quels symptômes ressentez-vous&nbsp;? (plusieurs choix
+                possibles)</label
+              >
+              <div class="symptom-list" id="symptomList"></div>
+            </div>
+            <div class="formrow">
+              <div class="field">
+                <label for="duration">Depuis quand&nbsp;?</label
+                ><select id="duration">
+                  <option value="">Choisir</option>
+                  <option>Aujourd’hui</option>
+                  <option>1 à 3 jours</option>
+                  <option>Plus de 3 jours</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="temperature">Température mesurée (facultatif)</label
+                ><input
+                  id="temperature"
+                  type="number"
+                  step="0.1"
+                  placeholder="ex. 38.2 °C"
+                />
+              </div>
+            </div>
+            <div class="field">
+              <label for="otherSymptom">Autre symptôme (facultatif)</label
+              ><input id="otherSymptom" placeholder="Décrivez avec vos mots" />
+            </div>
+            <button class="btn" onclick="analyzeSymptoms()">
+              Obtenir une orientation
+            </button>
+            <div class="result" id="symptomResult" aria-live="polite"></div>
+          </div>
+          <div class="card">
+            <h3 style="margin-top: 0">À garder en tête</h3>
+            <p class="sub" style="line-height: 1.7">
+              Un même symptôme peut avoir de nombreuses causes. La fièvre est un
+              signe, pas une maladie en soi. L’ajout de nausées ou d’autres
+              symptômes ne permet pas à lui seul de conclure à une maladie
+              précise.
+            </p>
+            <h3>Signes qui nécessitent une aide rapide</h3>
+            <ul class="list">
+              <li>Difficulté à respirer ou douleur thoracique</li>
+              <li>Confusion, perte de connaissance ou convulsions</li>
+              <li>Mal de tête brutal et très intense</li>
+              <li>Fièvre élevée ou aggravation rapide</li>
+            </ul>
+            <span class="badge"
+              >En cas de doute, demandez conseil à un soignant.</span
+            >
+          </div>
+        </div>
+      </section>
+
+      <section id="assistant" class="page">
+        <button class="back" onclick="showPage('home')">
+          ← Retour à l’accueil
+        </button>
+        <div class="pagehead">
+          <div>
+            <h1>Parler à Relais</h1>
+            <p>
+              Posez vos questions sur la santé et les fonctionnalités de
+              l’application.
+            </p>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <div class="chat" id="chat">
+              <div class="bubble bot">
+                Bonjour, je suis Relais. Je peux vous aider à utiliser
+                l’application ou partager des informations générales de santé.
+                Que souhaitez-vous savoir&nbsp;?
+              </div>
+            </div>
+            <form class="chatinput" onsubmit="sendChat(event)">
+              <input
+                id="chatMessage"
+                placeholder="Écrivez ou dictez votre question…"
+                aria-label="Votre question"
+              /><button class="btn">Envoyer</button>
+            </form>
+            <div class="voicecontrols">
+              <button
+                class="btn secondary"
+                id="listenBtn"
+                onclick="toggleListening()"
+              >
+                🎙 Parler</button
+              ><button class="btn outline" onclick="speakLast()">
+                🔊 Réécouter</button
+              ><button class="btn outline" onclick="stopSpeaking()">
+                ■ Arrêter la voix
+              </button>
+            </div>
+            <p class="sub">
+              La reconnaissance vocale dépend de votre navigateur et peut
+              demander l’autorisation du microphone. Réponses vocales en
+              français si la synthèse vocale est disponible.
+            </p>
+          </div>
+          <div class="card">
+            <h3 style="margin-top: 0">Je peux vous aider à…</h3>
+            <ul class="list">
+              <li>Trouver un centre et consulter ses horaires.</li>
+              <li>Comprendre comment prendre rendez-vous.</li>
+              <li>Choisir un service de l’application.</li>
+              <li>Partager des conseils généraux de santé.</li>
+            </ul>
+            <div class="notice">
+              <span>🛡️</span>
+              <div>
+                Je ne pose pas de diagnostic et ne remplace pas un médecin. Je
+                réponds uniquement aux questions sur la santé et l’utilisation
+                de Relais Santé.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="suiviMedical" class="page">
+        <button class="back" onclick="showPage('home')">
+          ← Retour à l’accueil
+        </button>
+        <div class="pagehead">
+          <div>
+            <h1>Suivi médical</h1>
+            <p>
+              Consultez les informations de suivi partagées par votre
+              professionnel de santé.
+            </p>
+          </div>
+        </div>
+        <div class="card">
+          <p>Aucun suivi médical n’est encore associé à votre compte.</p>
+          <span class="badge">Sur demande du médecin</span>
+        </div>
+      </section>
+    </main>
+    <section id="alerte" class="page">
+      <button class="back" onclick="showPage('home')">← Retour à l’accueil</button>
+      <div class="pagehead"><div><h1>Contacts d’urgence</h1><p>Enregistrez vos trois proches et confirmez avant de lancer les demandes d’appel.</p></div></div>
+      <div class="card">
+        <div class="modalhead">
+          <h2>Prévenir mes proches</h2>
+          <span class="badge">Alerte confirmée avant appel</span>
+        </div>
+        <p class="sub">
+            Vérifiez vos trois contacts. Après confirmation, votre téléphone tentera d’ouvrir un appel pour chacun.
+        </p>
+        <div class="field">
+          <label>Contact 1</label><input id="emergency1" placeholder="Nom et numéro de téléphone" />
+        </div>
+        <div class="field">
+          <label>Contact 2</label><input id="emergency2" placeholder="Nom et numéro de téléphone" />
+        </div>
+        <div class="field">
+          <label>Contact 3</label><input id="emergency3" placeholder="Nom et numéro de téléphone" />
+        </div>
+        <button class="btn secondary" style="width:100%;margin-bottom:9px" onclick="saveEmergencyContacts()">Enregistrer les contacts</button>
+        <button class="btn" style="background:#c92c3b;width:100%" onclick="confirmAlert()">Alerter mes 3 proches</button>
+      </div>
+    </section>
+    <div class="toast" id="toast"></div>
+    <script>
+      const centers = [
+        {
+          name: "Centre de santé communautaire Cocody",
+          area: "Cocody, Abidjan",
+          distance: "2,1 km",
+          services: ["Consultation", "Maternité", "Vaccination"],
+          hours: "Lun–Ven 08:00–17:00 · Sam 08:00–13:00",
+          phone: "+225 07 00 00 01 01",
+          open: true,
+        },
+        {
+          name: "Centre médical des Lagunes",
+          area: "Plateau, Abidjan",
+          distance: "4,8 km",
+          services: ["Consultation", "Pédiatrie"],
+          hours: "Lun–Sam 07:30–18:00",
+          phone: "+225 07 00 00 02 02",
+          open: true,
+        },
+        {
+          name: "Dispensaire de Marcory",
+          area: "Marcory, Abidjan",
+          distance: "6,2 km",
+          services: ["Consultation", "Maternité", "Soins infirmiers"],
+          hours: "Lun–Ven 08:00–16:00",
+          phone: "+225 07 00 00 03 03",
+          open: false,
+        },
+        {
+          name: "Centre de santé de Yopougon",
+          area: "Yopougon, Abidjan",
+          distance: "8,7 km",
+          services: ["Consultation", "Vaccination", "Pédiatrie"],
+          hours: "Tous les jours 07:00–19:00",
+          phone: "+225 07 00 00 04 04",
+          open: true,
+        },
+      ];
+      let filter = "Tous",
+        selectedSymptoms = new Set(),
+        selectedSlot = "";
+      let lastSpeech = "";
+      let currentPage = "home";
+      let assistantHistory = [];
+      try { assistantHistory = JSON.parse(sessionStorage.getItem("relaiAssistantHistory") || "[]"); } catch { assistantHistory = []; }
+      let voiceHoldTimer = null, voiceTapTimer = null, voiceHoldStarted = false, voiceTapCount = 0;
+      const authToken = () => localStorage.getItem("relaiToken");
+      function authHeaders() { return { "Content-Type": "application/json", Authorization: `Bearer ${authToken() || ""}` }; }
+      function storedUser() { try { return JSON.parse(localStorage.getItem("relaiUser") || "null"); } catch { return null; } }
+      const authLink = document.getElementById("authLink");
+      if (storedUser()) { authLink.textContent = "Se déconnecter"; authLink.href = "#"; authLink.onclick = (e) => { e.preventDefault(); localStorage.removeItem("relaiToken"); localStorage.removeItem("relaiUser"); location.reload(); }; }
+      function voicePressStart(event) {
+        event.preventDefault(); voiceHoldStarted = false;
+        startVoiceCapture();
+        voiceHoldTimer = setTimeout(() => { voiceHoldStarted = true; voiceTapCount = 0; clearTimeout(voiceTapTimer); document.querySelector(".mic")?.classList.add("listening"); }, 250);
+      }
+      function voicePressEnd(event) {
+        event.preventDefault(); clearTimeout(voiceHoldTimer);
+        if (voiceHoldStarted) { if (recognition) recognition.stop(); document.querySelector(".mic")?.classList.remove("listening"); }
+        else {
+          if (recognition) recognition.stop();
+          voiceTapCount += 1;
+          if (voiceTapCount >= 2) { clearTimeout(voiceTapTimer); voiceTapCount = 0; showPage("assistant"); return; }
+          voiceTapTimer = setTimeout(() => { voiceTapCount = 0; const intro = "Relais Santé vous aide à trouver un centre de santé, découvrir les services, préparer un rendez-vous et obtenir une première orientation sur des symptômes. Maintenez ce bouton pour poser votre question à voix haute. Appuyez deux fois pour ouvrir l’assistante."; speak(intro); toast("Maintenez pour parler · double-cliquez pour ouvrir l’assistante."); }, 320);
+        }
+      }
+      function voicePressCancel() { clearTimeout(voiceHoldTimer); voiceHoldStarted = false; if (recognition) recognition.stop(); document.querySelector(".mic")?.classList.remove("listening"); }
+      function showPage(id, options = {}) {
+        const pageFiles = { home: "/", centres: "/centres.html", services: "/services.html", rendezvous: "/rendezvous.html", suivi: "/suivi.html", assistant: "/assistant.html", suiviMedical: "/suiviMedical.html", alerte: "/alerte.html" };
+        if (options.updateHistory !== false && pageFiles[id] && id !== currentPage) {
+          const target = pageFiles[id];
+          if (window.top !== window.self) { window.top.location.href = target; return; }
+          if (!location.pathname.endsWith(target) && !(id === "home" && location.pathname === "/index.html")) { location.href = target; return; }
+        }
+        document
+          .querySelectorAll(".page")
+          .forEach((p) => p.classList.remove("active"));
+        document.getElementById(id)?.classList.add("active");
+        currentPage = id;
+        if (options.updateHistory !== false && location.hash !== `#${id}`) history.pushState({ page: id }, "", `#${id}`);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        if (id === "centres") renderCenters();
+        if (id === "alerte") fillEmergencyInputs();
+      }
+      window.addEventListener("popstate", () => showPage(location.hash.slice(1) || "home", { updateHistory: false }));
+      window.addEventListener("hashchange", () => { const id = location.hash.slice(1); if (document.getElementById(id)?.classList.contains("page") && currentPage !== id) showPage(id, { updateHistory: false }); });
+      const initialPage = location.hash.slice(1);
+      if (document.getElementById(initialPage)?.classList.contains("page")) showPage(initialPage, { updateHistory: false });
+      function toast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        setTimeout(() => t.classList.remove("show"), 3200);
+      }
+      function openModal() {
+        const user = storedUser();
+        if (!user) { if (confirm("Connectez-vous ou créez un compte pour enregistrer vos contacts d’urgence. Ouvrir l’inscription ?")) location.href = "/formInscri.html"; return; }
+        fillEmergencyInputs();
+        showPage("alerte");
+      }
+      function fillEmergencyInputs() {
+        const user = storedUser();
+        (user?.emergencyContacts || []).forEach((c, i) => { const input = document.getElementById(`emergency${i + 1}`); if (input && !input.value) input.value = `${c.name} — ${c.phone}`; });
+      }
+      function currentEmergencyContacts() {
+        return [1,2,3].map(i => { const raw = document.getElementById(`emergency${i}`).value.trim(); const match = raw.match(/^(.*?)\s*[—-]\s*(.+)$/); return match ? { name: match[1].trim(), phone: match[2].trim() } : { name: `Contact ${i}`, phone: raw }; });
+      }
+      async function saveEmergencyContacts() {
+        if (!authToken()) { toast("Connectez-vous pour utiliser vos contacts d’urgence."); return; }
+        const contacts = currentEmergencyContacts();
+        if (contacts.some(c => !c.phone)) { toast("Les trois contacts d’urgence doivent être renseignés."); return; }
+        try {
+          const response = await fetch("/api/me/contacts", { method: "PUT", headers: authHeaders(), body: JSON.stringify({ emergencyContacts: contacts }) });
+          const data = await response.json(); if (!response.ok) throw new Error(data.message);
+          localStorage.setItem("relaiUser", JSON.stringify(data.user));
+          toast("Les trois contacts ont été enregistrés.");
+        } catch (error) { toast(error.message || "Impossible d’enregistrer les contacts."); }
+      }
+      function confirmAlert() {
+        const contacts = currentEmergencyContacts(), user = storedUser();
+        if (!user || contacts.some(c => !c.phone)) { toast("Connectez-vous et renseignez les trois contacts."); return; }
+        const saved = user.emergencyContacts || [];
+        if (contacts.some((c, i) => c.phone !== saved[i]?.phone || c.name !== saved[i]?.name)) { toast("Enregistrez les modifications avant de lancer l’alerte."); return; }
+        if (!confirm(`Confirmer l’alerte et tenter d’appeler les trois proches ?\n${contacts.map(c => `${c.name} : ${c.phone}`).join("\n")}`)) return;
+        closeModal();
+        // L’ouverture intervient directement après le geste de confirmation.
+        contacts.forEach(c => window.open(`tel:${c.phone.replace(/[^+\d]/g, "")}`, "_blank"));
+        toast("Les demandes d’appel ont été transmises à votre appareil.");
+      }
+      function closeModal() {
+        showPage("home");
+      }
+      function renderCenters() {
+        const q = (
+          document.getElementById("centerSearch")?.value ||
+          document.getElementById("quickSearch")?.value ||
+          ""
+        ).toLowerCase();
+        const items = centers.filter(
+          (c) =>
+            (filter === "Tous" ||
+              (filter === "Ouvert" && c.open) ||
+              c.services.includes(filter)) &&
+            (!q ||
+              `${c.name} ${c.area} ${c.services.join(" ")}`
+                .toLowerCase()
+                .includes(q)),
+        );
+        document.getElementById("centerList").innerHTML = items.length
+          ? items
+              .map(
+                (c) =>
+                  `<article class="card"><div class="facility"><div class="facilityicon">🏥</div><div><h3>${c.name}</h3><div class="sub">📍 ${c.area} · ${c.distance}</div><div class="chips">${c.services.map((s) => `<span class="chip">${s}</span>`).join("")}<span class="chip" style="background:${c.open ? "#e7f5eb" : "#fff1e8"};color:${c.open ? "#267347" : "#9c5c20"}">${c.open ? "Ouvert aujourd’hui" : "Fermé aujourd’hui"}</span></div><div class="hours">🕒 ${c.hours}<br>☎ ${c.phone}</div></div></div><div class="cardactions"><button class="btn" onclick="selectCenter('${c.name.replaceAll("'", "\\'")}')">Prendre rendez-vous</button><button class="btn outline" onclick="window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('${c.name}, ${c.area}'),'_blank')">Itinéraire</button></div></article>`,
+              )
+              .join("")
+          : '<div class="card">Aucun centre ne correspond à cette recherche. Essayez une autre ville ou un autre service.</div>';
+      }
+      function setFilter(el, f) {
+        filter = f;
+        document
+          .querySelectorAll(".filter")
+          .forEach((x) => x.classList.remove("selected"));
+        el.classList.add("selected");
+        renderCenters();
+      }
+      function searchCenters() {
+        const q = document.getElementById("quickSearch").value;
+        document.getElementById("centerSearch").value = q;
+        showPage("centres");
+        renderCenters();
+      }
+      function locateMe() {
+        const s = document.getElementById("geoStatus");
+        if (!navigator.geolocation) {
+          s.textContent =
+            "La géolocalisation n’est pas disponible sur cet appareil.";
+          return;
+        }
+        s.textContent = "Recherche de votre position…";
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const { latitude, longitude } = pos.coords;
+            s.textContent = `Position trouvée (${latitude.toFixed(3)}, ${longitude.toFixed(3)}). Les distances sont des estimations de démonstration.`;
+            toast(
+              "Position détectée. Les centres de démonstration sont affichés.",
+            );
+          },
+          () => {
+            s.textContent =
+              "Localisation refusée ou indisponible. Recherchez par ville ou quartier.";
+            toast("Saisissez votre ville pour trouver un centre.");
+          },
+          { timeout: 9000 },
+        );
+      }
+      function selectCenter(name) {
+        showPage("rendezvous");
+        document.getElementById("rdvCenter").value = name;
+      }
+      const services = [
+        "Consultation générale",
+        "Maternité",
+        "Pédiatrie",
+        "Vaccination",
+        "Soins infirmiers",
+        "Laboratoire",
+      ];
+      document.getElementById("serviceTiles").innerHTML = services
+        .map(
+          (s, i) =>
+            `<button class="tile" onclick="document.getElementById('centerSearch').value='${s}';showPage('centres');document.getElementById('centerSearch').value='${s}';renderCenters()"><div class="tileart">${["🩺", "🤱", "🧒", "💉", "🩹", "🧪"][i]}</div><div class="tiletext"><b>${s}</b><span>Voir les centres proposant ce service</span></div></button>`,
+        )
+        .join("");
+      document.getElementById("rdvCenter").innerHTML = centers
+        .map((c) => `<option>${c.name}</option>`)
+        .join("");
+      const dates = document.getElementById("rdvDate");
+      dates.min = new Date().toISOString().slice(0, 10);
+      dates.value = dates.min;
+      document.getElementById("slots").innerHTML = [
+        "08:00",
+        "09:30",
+        "11:00",
+        "14:00",
+        "15:30",
+      ]
+        .map(
+          (t) =>
+            `<button class="filter" onclick="chooseSlot(this,'${t}')">${t}</button>`,
+        )
+        .join("");
+      function chooseSlot(el, t) {
+        selectedSlot = t;
+        document
+          .querySelectorAll("#slots .filter")
+          .forEach((x) => x.classList.remove("selected"));
+        el.classList.add("selected");
+      }
+      function bookAppointment() {
+        if (!selectedSlot || !document.getElementById("rdvName").value.trim()) {
+          toast("Choisissez un créneau et indiquez votre nom.");
+          return;
+        }
+        toast(
+          `Demande préparée pour ${selectedSlot}. Appelez le centre pour confirmer.`,
+        );
+      }
+      const symptomNames = [
+        "Mal de tête",
+        "Fièvre / température",
+        "Nausées",
+        "Mal de ventre",
+        "Toux",
+        "Difficulté à respirer",
+        "Vomissements",
+        "Diarrhée",
+        "Fatigue",
+        "Douleur thoracique",
+        "Éruption cutanée",
+      ];
+      document.getElementById("symptomList").innerHTML = symptomNames
+        .map(
+          (s) =>
+            `<button class="symptom" onclick="toggleSymptom(this,'${s}')">${s}</button>`,
+        )
+        .join("");
+      function toggleSymptom(el, s) {
+        el.classList.toggle("on");
+        selectedSymptoms.has(s)
+          ? selectedSymptoms.delete(s)
+          : selectedSymptoms.add(s);
+      }
+      function analyzeSymptoms() {
+        const r = document.getElementById("symptomResult");
+        const sy = [...selectedSymptoms],
+          temp = parseFloat(document.getElementById("temperature").value),
+          other = document.getElementById("otherSymptom").value.trim();
+        r.className = "result show";
+        let title = "Il manque quelques informations",
+          text =
+            "Sélectionnez au moins un symptôme pour obtenir une orientation générale.";
+        if (sy.length || other) {
+          const urgent =
+            sy.includes("Difficulté à respirer") ||
+            sy.includes("Douleur thoracique") ||
+            temp >= 40;
+          if (urgent) {
+            r.classList.add("danger");
+            title = "Demandez une aide médicale rapidement";
+            text =
+              "Vous avez indiqué un signe qui peut nécessiter une évaluation urgente. Contactez les services d’urgence locaux ou rendez-vous dans un centre sans attendre.";
+          } else if (
+            sy.includes("Fièvre / température") &&
+            sy.includes("Mal de tête")
+          ) {
+            title = "Fièvre et mal de tête signalés";
+            text =
+              "Ces signes peuvent accompagner des infections courantes, entre autres causes. Ils ne suffisent pas à identifier une maladie. " +
+              (sy.includes("Nausées")
+                ? "Les nausées sont un symptôme supplémentaire à signaler au soignant, mais ne permettent pas à elles seules de conclure à une autre maladie. "
+                : "") +
+              "Surveillez votre état, hydratez-vous si vous le pouvez et demandez conseil à un professionnel si les symptômes persistent ou s’aggravent.";
+          } else if (
+            sy.includes("Mal de ventre") &&
+            (sy.includes("Nausées") || sy.includes("Vomissements"))
+          ) {
+            title = "Douleur abdominale avec symptômes digestifs";
+            text =
+              "Plusieurs causes sont possibles. Faites-vous évaluer si la douleur est forte, persistante, localisée, ou si vous ne pouvez pas garder de liquides.";
+          } else {
+            title = "Voici une première orientation";
+            text =
+              "Les symptômes décrits peuvent avoir différentes causes. Notez leur évolution et sollicitez un professionnel de santé si cela persiste, s’aggrave ou vous inquiète.";
+          }
+          if (temp >= 38)
+            text += ` La température saisie (${temp} °C) correspond généralement à de la fièvre; confirmez la mesure et son évolution.`;
+          if (other)
+            text += ` Autre symptôme à mentionner au soignant : « ${other} ».`;
+          text += " Cette aide ne pose pas de diagnostic.";
+        }
+        r.innerHTML = `<h3>${title}</h3><p>${text}</p><button class="btn secondary" onclick="showPage('centres')">Trouver un centre de santé</button>`;
+      }
+      function botReply(msg) {
+        const s = msg.toLowerCase();
+        if (/centre|hôpital|hopital|localis|adresse|proxim|horaire/.test(s))
+          return "Pour trouver un centre, ouvrez « Trouver un centre ». Recherchez par ville ou quartier, activez « Me localiser » et consultez les horaires affichés. Les centres de cette maquette sont des exemples.";
+        if (/rendez|réserv|cr[ée]neau/.test(s))
+          return "Dans « Prendre rendez-vous », choisissez un centre, un service, une date puis un créneau. Appelez le centre pour confirmer la disponibilité.";
+        if (/sympt|fièvre|fievre|mal de|douleur|naus|santé|sante|toux/.test(s))
+          return "Je peux partager des informations générales, mais pas diagnostiquer. Décrivez vos symptômes dans « Suivi médical IA » pour obtenir une orientation. Si vous avez du mal à respirer, une douleur thoracique ou une aggravation rapide, cherchez une aide médicale immédiatement.";
+        if (/service|application|utilis|fonction|comment/.test(s))
+          return "Depuis l’accueil, vous pouvez trouver un centre, voir les services, préparer une demande de rendez-vous ou consulter l’outil d’orientation des symptômes.";
+        return "Je peux répondre aux questions sur la santé et sur l’utilisation de Relais Santé. Pour cette question, demandez conseil à un professionnel de santé ou posez-moi une question sur les fonctionnalités de l’application.";
+      }
+      function appendBubble(text, who) {
+        const chat = document.getElementById("chat"),
+          b = document.createElement("div");
+        b.className = "bubble " + who;
+        b.textContent = text;
+        chat.appendChild(b);
+        chat.scrollTop = chat.scrollHeight;
+        lastSpeech = text;
+      }
+      function sendChat(e) {
+        e.preventDefault();
+        const i = document.getElementById("chatMessage"),
+          msg = i.value.trim();
+        if (!msg) return;
+        appendBubble(msg, "user");
+        askAssistant(msg);
+        i.value = "";
+      }
+      function localAssistant(message) {
+        const text = message.toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        if (/alerte|urgence|proche|contact d'urgence/.test(text)) return { page: "alerte", searchQuery: "", answer: "J’ouvre la page de vos contacts d’urgence. Vous pourrez les enregistrer puis confirmer avant de lancer les appels." };
+        if (/rendez|reservation|reserver|creneau|rdv/.test(text)) return { page: "rendezvous", searchQuery: "", answer: "J’ouvre la page de prise de rendez-vous. Vous pourrez choisir un centre, un service et un créneau." };
+        if (/symptome|fievre|toux|douleur|mal de|nausee|respirer/.test(text)) return { page: "suivi", searchQuery: "", answer: "J’ouvre l’orientation des symptômes. Cet outil donne des informations générales et ne pose pas de diagnostic." };
+        if (/suivi medical|dossier medical/.test(text)) return { page: "suiviMedical", searchQuery: "", answer: "J’ouvre la page de suivi médical." };
+        if (/service|maternite|pediatrie|vaccination|laboratoire|soin infirmier/.test(text)) return { page: "services", searchQuery: "", answer: "J’ouvre la page des services de santé." };
+        if (/centre|hopital|adresse|localis|proximite|horaire|dispensaire/.test(text)) return { page: "centres", searchQuery: "", answer: "J’ouvre la recherche des centres de santé. Les informations affichées sont des exemples à vérifier auprès des établissements." };
+        if (/assistant|fonctionnalite|fonctionnalites|application/.test(text)) return { page: "assistant", searchQuery: "", answer: "Voici l’assistante Relai Santé. Vous pouvez me demander un centre, un service, un rendez-vous ou une orientation générale." };
+        return { page: "none", searchQuery: "", answer: "Je peux vous guider vers les centres, les services, les rendez-vous, l’orientation des symptômes ou les contacts d’urgence. Que souhaitez-vous ouvrir ?" };
+      }
+      async function askAssistant(message) {
+        assistantHistory.push({ role: "user", content: message });
+        sessionStorage.setItem("relaiAssistantHistory", JSON.stringify(assistantHistory.slice(-12)));
+        if (currentPage === "assistant") appendBubble("Je cherche…", "bot");
+        try {
+          const response = await fetch("/api/assistant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message, history: assistantHistory.slice(-8, -1) }) });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.message || "L’assistante ne répond pas pour le moment.");
+          const pending = document.querySelector("#chat .bubble.bot:last-child");
+          if (pending?.textContent === "Je cherche…") pending.remove();
+          assistantHistory.push({ role: "assistant", content: result.answer });
+          sessionStorage.setItem("relaiAssistantHistory", JSON.stringify(assistantHistory.slice(-12)));
+          if (result.page && result.page !== "none" && document.getElementById(result.page)) {
+            showPage(result.page);
+            if (result.page === "centres" && result.searchQuery) { document.getElementById("centerSearch").value = result.searchQuery; renderCenters(); }
+          }
+          if (currentPage === "assistant") appendBubble(result.answer, "bot");
+          else toast(result.answer);
+          speak(result.answer);
+        } catch (error) {
+          const pending = document.querySelector("#chat .bubble.bot:last-child");
+          if (pending?.textContent === "Je cherche…") pending.remove();
+          const fallback = localAssistant(message);
+          assistantHistory.push({ role: "assistant", content: fallback.answer });
+          sessionStorage.setItem("relaiAssistantHistory", JSON.stringify(assistantHistory.slice(-12)));
+          if (fallback.page !== "none") showPage(fallback.page);
+          if (currentPage === "assistant") appendBubble(fallback.answer, "bot");
+          else toast(fallback.answer);
+          speak(fallback.answer);
+        }
+      }
+      let recognition = null;
+      function toggleListening() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          toast("La dictée vocale n’est pas disponible dans ce navigateur.");
+          return;
+        }
+        if (recognition) {
+          recognition.stop();
+          return;
+        }
+        recognition = new SR();
+        recognition.lang = "fr-FR";
+        recognition.interimResults = false;
+        const b = document.getElementById("listenBtn");
+        b.textContent = "🔴 Je vous écoute…";
+        recognition.onresult = (e) => {
+          document.getElementById("chatMessage").value =
+            e.results[0][0].transcript;
+          document.querySelector(".chatinput").requestSubmit();
+        };
+        recognition.onerror = () =>
+          toast("Microphone indisponible. Vérifiez son autorisation.");
+        recognition.onend = () => {
+          b.textContent = "🎙 Parler";
+          recognition = null;
+        };
+        recognition.start();
+      }
+      function startVoiceCapture() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) { toast("La dictée vocale n’est pas disponible dans ce navigateur."); return; }
+        if (recognition) return;
+        recognition = new SR(); recognition.lang = "fr-FR"; recognition.interimResults = false;
+        recognition.onresult = (e) => {
+          if (!voiceHoldStarted) return;
+          const transcript = e.results[0][0].transcript;
+          if (currentPage === "home") { toast(`Vous avez dit : « ${transcript} »`); askAssistant(transcript); }
+          else { const input = document.getElementById("chatMessage"); input.value = transcript; document.querySelector(".chatinput").requestSubmit(); }
+        };
+        recognition.onerror = () => toast("Microphone indisponible. Vérifiez son autorisation.");
+        recognition.onend = () => { recognition = null; document.querySelector(".mic")?.classList.remove("listening"); };
+        try { recognition.start(); } catch { recognition = null; }
+      }
+      function speak(t) {
+        if (!window.speechSynthesis) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(t);
+        u.lang = "fr-FR";
+        window.speechSynthesis.speak(u);
+      }
+      function speakLast() {
+        if (lastSpeech) speak(lastSpeech);
+        else toast("Aucune réponse à relire.");
+      }
+      function stopSpeaking() {
+        window.speechSynthesis?.cancel();
+      }
+      document
+        .getElementById("quickSearch")
+        .addEventListener("keydown", (e) => {
+          if (e.key === "Enter") searchCenters();
+        });
+      document
+        .getElementById("centerSearch")
+        .addEventListener("keydown", (e) => {
+          if (e.key === "Enter") renderCenters();
+        });
+      renderCenters();
+    </script>
+  </body>
+</html>
