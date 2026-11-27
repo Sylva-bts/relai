@@ -1,11 +1,15 @@
-# Relai Santé
+﻿# Relai Sante
 
-## Lancer l’application
+## Lancer l'application
 
-Copiez `.env.example` vers `.env`, puis renseignez `ANTHROPIC_API_KEY`. La clé est chargée uniquement côté serveur et n’est jamais envoyée au navigateur. `ANTHROPIC_MODEL` vaut `claude-sonnet-5` par défaut. Renseignez aussi `MONGODB_URI` et `JWT_SECRET` pour l’authentification.
+Copiez `.env.example` vers `.env`, renseignez `OPENAI_API_KEY`, puis lancez `node server.js`. Le backend utilise MongoDB local par defaut (`mongodb://localhost:27017/RelaiSanté`). Pour la production, fournissez une valeur privee et aleatoire pour `JWT_SECRET` ainsi que les identifiants MongoDB adaptes.
 
-Lancez `node server.js` et ouvrez `http://localhost:2000`.
+L'assistant envoie l'historique recent a Express. Express appelle l'API OpenAI Responses et renvoie la reponse et la destination de navigation. La cle API ne quitte jamais le serveur.
 
-L’assistante envoie au serveur Express le texte reconnu par le navigateur et les derniers tours de conversation. Express appelle l’API Messages d’Anthropic, puis renvoie une réponse et, si demandé, la page à ouvrir. La route est réservée aux utilisateurs connectés et limitée à 20 requêtes par adresse IP sur 10 minutes. Les commandes de navigation de secours restent locales si l’API IA ne répond pas.
+Pour le vocal, le navigateur utilise d'abord sa reconnaissance vocale native lorsqu'elle est disponible. Sur les navigateurs sans cette fonction, il enregistre l'audio et demande sa transcription au backend OpenAI (`gpt-transcribe`). Le microphone doit etre autorise et le site doit etre servi sur HTTPS ou localhost.
 
-Pour les alertes SMS, renseignez les identifiants Twilio dans `.env` : `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, et soit `TWILIO_FROM_NUMBER`, soit `TWILIO_MESSAGING_SERVICE_SID`. Après confirmation, le serveur envoie le même message aux trois numéros d’urgence enregistrés en base. Les numéros doivent être au format international E.164, par exemple `+2250700000000`. Twilio doit disposer d’un expéditeur autorisé pour les pays concernés ; en mode d’essai, les destinataires doivent être vérifiés.
+Les demandes de rendez-vous sont enregistrees dans MongoDB et visibles depuis la page Rendez-vous apres connexion. Les recherches de centres consultent Nominatim et Overpass (OpenStreetMap); elles necessitent un acces Internet depuis le serveur.
+
+## Alertes d'urgence
+
+Renseignez `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` et un `TWILIO_FROM_NUMBER` autorise pour SMS et appels. Apres confirmation, le serveur envoie un SMS aux trois contacts en parallele, puis lance les appels vocaux automatisees. Les numeros doivent etre au format international E.164. Twilio doit etre configure pour les pays des destinataires.

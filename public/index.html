@@ -101,6 +101,7 @@
       }
       .authlink { border: 1px solid var(--line); border-radius: 20px; background: #fff; color: var(--green); padding: 9px 13px; font-weight: 700; text-decoration: none; }
       .mic.listening { background: #c92c3b; transform: scale(1.06); }
+      #listenBtn.listening { background: #b72735; color: #fff; }
       .avatar {
         width: 42px;
         height: 42px;
@@ -122,7 +123,7 @@
         overflow: hidden;
         background:
           linear-gradient(90deg, #093d2cdd 0%, #0b4b38b8 42%, #15463122 100%),
-          url("https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=1800&q=85")
+          url("https://allodocto.com/images/home-b-doctor.webp")
             center 38% / cover;
         display: flex;
         align-items: center;
@@ -191,6 +192,8 @@
         place-items: center;
         font-size: 30px;
         flex: none;
+        touch-action: none;
+        user-select: none;
       }
       .voice-banner h2 {
         margin: 0;
@@ -703,6 +706,8 @@
             onpointerdown="voicePressStart(event)"
             onpointerup="voicePressEnd(event)"
             onpointercancel="voicePressCancel(event)"
+            onkeydown="if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) voicePressStart(event)"
+            onkeyup="if (event.key === ' ' || event.key === 'Enter') voicePressEnd(event)"
             oncontextmenu="return false"
             aria-label="Parler à Relais"
           >
@@ -712,7 +717,7 @@
             <h2>Parler à Relais</h2>
             <p>Je vous écoute et je vous réponds.</p>
           </div>
-          <span class="small" aria-hidden="true">Touchez pour découvrir · maintenez pour parler</span>
+          <span class="small" aria-hidden="true">Maintenez pour parler · relâchez pour envoyer</span>
         </div>
         <h2 class="section-title">Que souhaitez-vous faire&nbsp;?</h2>
         <div class="tiles">
@@ -870,9 +875,8 @@
             <button class="btn" onclick="bookAppointment()">
               Demander ce rendez-vous
             </button>
-            <p class="sub">
-              La demande doit être confirmée par le centre. Aucune réservation
-              n’est envoyée depuis cette maquette.
+            <p class="sub" id="appointmentStatus" aria-live="polite">
+              La demande sera enregistrée dans votre compte avec le statut « en attente ». Appelez le centre pour confirmer sa disponibilité.
             </p>
           </div>
           <div class="card">
@@ -891,6 +895,10 @@
               </div>
             </div>
           </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h2 style="margin-top:0">Mes demandes de rendez-vous</h2>
+          <div id="appointmentList" class="sub" aria-live="polite">Connectez-vous pour consulter vos demandes enregistrées.</div>
         </div>
       </section>
 
@@ -1001,9 +1009,13 @@
               <button
                 class="btn secondary"
                 id="listenBtn"
-                onclick="toggleListening()"
+                onpointerdown="voicePressStart(event)"
+                onpointerup="voicePressEnd(event)"
+                onpointercancel="voicePressCancel(event)"
+                onkeydown="if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) voicePressStart(event)"
+                onkeyup="if (event.key === ' ' || event.key === 'Enter') voicePressEnd(event)"
               >
-                🎙 Parler</button
+                Maintenir pour parler</button
               ><button class="btn outline" onclick="speakLast()">
                 🔊 Réécouter</button
               ><button class="btn outline" onclick="stopSpeaking()">
@@ -1011,9 +1023,7 @@
               </button>
             </div>
             <p class="sub">
-              La reconnaissance vocale dépend de votre navigateur et peut
-              demander l’autorisation du microphone. Réponses vocales en
-              français si la synthèse vocale est disponible.
+              Maintenez le bouton et parlez en français, puis relâchez pour envoyer.
             </p>
           </div>
           <div class="card">
@@ -1057,14 +1067,14 @@
     </main>
     <section id="alerte" class="page">
       <button class="back" onclick="showPage('home')">← Retour à l’accueil</button>
-      <div class="pagehead"><div><h1>Contacts d’urgence</h1><p>Enregistrez vos trois proches. Après confirmation, un SMS d’alerte sera envoyé à chacun et votre appareil tentera de lancer les appels.</p></div></div>
+      <div class="pagehead"><div><h1>Contacts d’urgence</h1><p>Enregistrez vos trois proches. Après confirmation, un SMS d’alerte leur sera envoyé et le serveur tentera aussi de les appeler.</p></div></div>
       <div class="card">
         <div class="modalhead">
           <h2>Prévenir mes proches</h2>
           <span class="badge">Alerte confirmée avant appel</span>
         </div>
         <p class="sub">
-            Vérifiez vos trois contacts. Les numéros doivent être au format international, par exemple +2250700000000.
+            Vérifiez vos trois contacts. Les numéros doivent être au format international, par exemple +2250700000000. Après confirmation, SMS et appels partent du serveur.
         </p>
         <div class="field">
           <label>Contact 1</label><input id="emergency1" placeholder="Nom et numéro de téléphone" />
@@ -1081,7 +1091,7 @@
     </section>
     <div class="toast" id="toast"></div>
     <script>
-      const centers = [
+      let centers = [
         {
           name: "Centre de santé communautaire Cocody",
           area: "Cocody, Abidjan",
@@ -1126,28 +1136,42 @@
       let currentPage = "home";
       let assistantHistory = [];
       try { assistantHistory = JSON.parse(sessionStorage.getItem("relaiAssistantHistory") || "[]"); } catch { assistantHistory = []; }
-      let voiceHoldTimer = null, voiceTapTimer = null, voiceHoldStarted = false, voiceTapCount = 0;
+      let assistantRequestId = 0;
+      let voiceHoldStarted = false;
       const authToken = () => localStorage.getItem("relaiToken");
       function authHeaders() { return { "Content-Type": "application/json", Authorization: `Bearer ${authToken() || ""}` }; }
       function storedUser() { try { return JSON.parse(localStorage.getItem("relaiUser") || "null"); } catch { return null; } }
       const authLink = document.getElementById("authLink");
       if (storedUser()) { authLink.textContent = "Se déconnecter"; authLink.href = "#"; authLink.onclick = (e) => { e.preventDefault(); localStorage.removeItem("relaiToken"); localStorage.removeItem("relaiUser"); location.reload(); }; }
       function voicePressStart(event) {
-        event.preventDefault(); voiceHoldStarted = false;
+        event.preventDefault();
+        voiceHoldStarted = true;
+        assistantRequestId++;
+        try { event.currentTarget.setPointerCapture?.(event.pointerId); } catch {}
+        stopSpeaking();
+        stopVoiceCapture(true);
         startVoiceCapture();
-        voiceHoldTimer = setTimeout(() => { voiceHoldStarted = true; voiceTapCount = 0; clearTimeout(voiceTapTimer); document.querySelector(".mic")?.classList.add("listening"); }, 250);
       }
       function voicePressEnd(event) {
-        event.preventDefault(); clearTimeout(voiceHoldTimer);
-        if (voiceHoldStarted) { if (recognition) recognition.stop(); document.querySelector(".mic")?.classList.remove("listening"); }
-        else {
-          if (recognition) recognition.stop();
-          voiceTapCount += 1;
-          if (voiceTapCount >= 2) { clearTimeout(voiceTapTimer); voiceTapCount = 0; showPage("assistant"); return; }
-          voiceTapTimer = setTimeout(() => { voiceTapCount = 0; const intro = "Relais Santé vous aide à trouver un centre de santé, découvrir les services, préparer un rendez-vous et obtenir une première orientation sur des symptômes. Maintenez ce bouton pour poser votre question à voix haute. Appuyez deux fois pour ouvrir l’assistante."; speak(intro); toast("Maintenez pour parler · double-cliquez pour ouvrir l’assistante."); }, 320);
+        event.preventDefault();
+        voiceHoldStarted = false;
+        stopVoiceCapture(false);
+        event.currentTarget.classList.remove("listening");
+        const button = document.getElementById("listenBtn");
+        if (button) button.textContent = "Maintenir pour parler";
+        if (pendingVoiceTranscript) {
+          const transcript = pendingVoiceTranscript;
+          pendingVoiceTranscript = "";
+          submitVoiceTranscript(transcript);
         }
       }
-      function voicePressCancel() { clearTimeout(voiceHoldTimer); voiceHoldStarted = false; if (recognition) recognition.stop(); document.querySelector(".mic")?.classList.remove("listening"); }
+      function voicePressCancel(event) {
+        voiceHoldStarted = false;
+        stopVoiceCapture(true);
+        event?.currentTarget?.classList.remove("listening");
+        const button = document.getElementById("listenBtn");
+        if (button) button.textContent = "Maintenir pour parler";
+      }
       function showPage(id, options = {}) {
         const pageFiles = { home: "/", centres: "/centres.html", services: "/services.html", rendezvous: "/rendezvous.html", suivi: "/suivi.html", assistant: "/assistant.html", suiviMedical: "/suiviMedical.html", alerte: "/alerte.html" };
         if (options.updateHistory !== false && pageFiles[id] && id !== currentPage) {
@@ -1164,6 +1188,7 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
         if (id === "centres") renderCenters();
         if (id === "alerte") fillEmergencyInputs();
+        if (id === "rendezvous") loadAppointments();
       }
       window.addEventListener("popstate", () => showPage(location.hash.slice(1) || "home", { updateHistory: false }));
       window.addEventListener("hashchange", () => { const id = location.hash.slice(1); if (document.getElementById(id)?.classList.contains("page") && currentPage !== id) showPage(id, { updateHistory: false }); });
@@ -1207,7 +1232,6 @@
         if (!confirm(`Confirmer l’alerte ? Un SMS sera envoyé aux trois proches et votre appareil tentera de lancer les appels.\n${contacts.map(c => `${c.name} : ${c.phone}`).join("\n")}`)) return;
         const alertRequest = fetch("/api/alerts", { method: "POST", headers: authHeaders(), body: JSON.stringify({ confirmed: true }) });
         // Les demandes d’appel sont lancées immédiatement après le geste de confirmation.
-        contacts.forEach(c => window.open(`tel:${c.phone.replace(/[^+\d]/g, "")}`, "_blank"));
         toast("Envoi du message d’alerte en cours…");
         try {
           const response = await alertRequest, data = await response.json();
@@ -1229,7 +1253,7 @@
           (c) =>
             (filter === "Tous" ||
               (filter === "Ouvert" && c.open) ||
-              c.services.includes(filter)) &&
+              c.services.some((service) => service.toLocaleLowerCase("fr").includes(filter.replace("Consultation générale", "Consultation").toLocaleLowerCase("fr")))) &&
             (!q ||
               `${c.name} ${c.area} ${c.services.join(" ")}`
                 .toLowerCase()
@@ -1252,11 +1276,24 @@
         el.classList.add("selected");
         renderCenters();
       }
-      function searchCenters() {
-        const q = document.getElementById("quickSearch").value;
+      async function searchCenters() {
+        const input = currentPage === "centres" ? document.getElementById("centerSearch") : document.getElementById("quickSearch");
+        const q = input.value;
         document.getElementById("centerSearch").value = q;
         showPage("centres");
-        renderCenters();
+        if (q.trim()) await loadLocalCenters({ q }); else renderCenters();
+      }
+      async function loadLocalCenters(params) {
+        const list = document.getElementById("centerList");
+        list.innerHTML = '<div class="card">Recherche des centres de santé à proximité…</div>';
+        try {
+          const response = await fetch(`/api/centres?${new URLSearchParams(params)}`);
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.message);
+          centers = result.centers || [];
+          renderCenters();
+          if (!centers.length) list.innerHTML = '<div class="card">Aucun centre de santé trouvé pour cette zone. Essayez une ville voisine.</div>';
+        } catch (error) { list.innerHTML = `<div class="card">${error.message || 'Recherche indisponible. Réessayez plus tard.'}</div>`; }
       }
       function locateMe() {
         const s = document.getElementById("geoStatus");
@@ -1270,9 +1307,9 @@
           (pos) => {
             const { latitude, longitude } = pos.coords;
             s.textContent = `Position trouvée (${latitude.toFixed(3)}, ${longitude.toFixed(3)}). Les distances sont des estimations de démonstration.`;
-            toast(
-              "Position détectée. Les centres de démonstration sont affichés.",
-            );
+            s.textContent = "Position détectée. Recherche des centres locaux…";
+            document.getElementById("centerSearch").value = "";
+            loadLocalCenters({ lat: String(latitude), lon: String(longitude) });
           },
           () => {
             s.textContent =
@@ -1282,9 +1319,18 @@
           { timeout: 9000 },
         );
       }
+      function openNearbyCenters() {
+        if (currentPage === "centres") { locateMe(); return; }
+        sessionStorage.setItem("relaiLocateOnLoad", "1");
+        showPage("centres");
+      }
       function selectCenter(name) {
+        sessionStorage.setItem("relaiSelectedCenter", name);
         showPage("rendezvous");
-        document.getElementById("rdvCenter").value = name;
+      }
+      function openCentersForService(service) {
+        sessionStorage.setItem("relaiCenterFilter", service);
+        showPage("centres");
       }
       const services = [
         "Consultation générale",
@@ -1297,12 +1343,18 @@
       document.getElementById("serviceTiles").innerHTML = services
         .map(
           (s, i) =>
-            `<button class="tile" onclick="document.getElementById('centerSearch').value='${s}';showPage('centres');document.getElementById('centerSearch').value='${s}';renderCenters()"><div class="tileart">${["🩺", "🤱", "🧒", "💉", "🩹", "🧪"][i]}</div><div class="tiletext"><b>${s}</b><span>Voir les centres proposant ce service</span></div></button>`,
+            `<button class="tile" onclick="openCentersForService('${s.replaceAll("'", "\\'")}')"><div class="tileart">${["🩺", "🤱", "🧒", "💉", "🩹", "🧪"][i]}</div><div class="tiletext"><b>${s}</b><span>Voir les centres proposant ce service</span></div></button>`,
         )
         .join("");
       document.getElementById("rdvCenter").innerHTML = centers
         .map((c) => `<option>${c.name}</option>`)
         .join("");
+      const selectedCenter = sessionStorage.getItem("relaiSelectedCenter");
+      if (selectedCenter) {
+        if (![...document.getElementById("rdvCenter").options].some((option) => option.value === selectedCenter)) document.getElementById("rdvCenter").add(new Option(selectedCenter, selectedCenter));
+        document.getElementById("rdvCenter").value = selectedCenter;
+        sessionStorage.removeItem("relaiSelectedCenter");
+      }
       const dates = document.getElementById("rdvDate");
       dates.min = new Date().toISOString().slice(0, 10);
       dates.value = dates.min;
@@ -1325,14 +1377,38 @@
           .forEach((x) => x.classList.remove("selected"));
         el.classList.add("selected");
       }
-      function bookAppointment() {
-        if (!selectedSlot || !document.getElementById("rdvName").value.trim()) {
-          toast("Choisissez un créneau et indiquez votre nom.");
+      async function bookAppointment() {
+        const status = document.getElementById("appointmentStatus");
+        const name = document.getElementById("rdvName").value.trim();
+        const date = document.getElementById("rdvDate").value;
+        if (!selectedSlot || !name || !date) { toast("Choisissez un créneau et indiquez votre nom et la date."); return; }
+        if (!authToken()) {
+          sessionStorage.setItem("relaiAfterLogin", "rendezvous");
+          sessionStorage.setItem("relaiAppointmentDraft", JSON.stringify({ center: document.getElementById("rdvCenter").value, service: document.getElementById("rdvService").value, date, slot: selectedSlot, name }));
+          if (confirm("Connectez-vous pour enregistrer votre demande de rendez-vous. Votre sélection sera conservée. Ouvrir la connexion ?")) location.href = "/formConn.html";
           return;
         }
-        toast(
-          `Demande préparée pour ${selectedSlot}. Appelez le centre pour confirmer.`,
-        );
+        status.textContent = "Enregistrement de votre demande…";
+        try {
+          const response = await fetch("/api/appointments", { method: "POST", headers: authHeaders(), body: JSON.stringify({ center: document.getElementById("rdvCenter").value, patientName: name, service: document.getElementById("rdvService").value, date, slot: selectedSlot }) });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.message || "Impossible d’enregistrer cette demande.");
+          status.textContent = `${result.message} Référence : ${result.appointment._id}.`;
+          toast("Demande de rendez-vous enregistrée.");
+          loadAppointments();
+        } catch (error) { status.textContent = error.message || "Impossible d’enregistrer la demande."; }
+      }
+      async function loadAppointments() {
+        const list = document.getElementById("appointmentList");
+        if (!list) return;
+        if (!authToken()) { list.textContent = "Connectez-vous pour consulter vos demandes enregistrées."; return; }
+        list.textContent = "Chargement de vos demandes…";
+        try {
+          const response = await fetch("/api/appointments", { headers: authHeaders() });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.message || "Impossible de charger vos demandes.");
+          list.innerHTML = data.appointments.length ? data.appointments.map((item) => `<article class="notice"><div><strong>${item.center}</strong><br>${item.service} · ${new Date(item.date).toLocaleDateString("fr-FR")} à ${item.slot}<br>Statut : ${item.status === "pending" ? "En attente de confirmation du centre" : item.status}</div></article>`).join("") : "Aucune demande de rendez-vous enregistrée pour le moment.";
+        } catch (error) { list.textContent = error.message || "Impossible de charger vos demandes."; }
       }
       const symptomNames = [
         "Mal de tête",
@@ -1441,16 +1517,25 @@
       }
       function localAssistant(message) {
         const text = message.toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        if (/(?:centre|hopital|dispensaire|clinique)/.test(text) && /(?:proximite|pr[o]?ximite|pres de moi|pres d'ici|autour de moi|a cote de moi)/.test(text)) {
+          return { page: "centres", searchQuery: "", useLocation: true, answer: "J’ouvre la recherche des centres et je cherche ceux qui sont près de vous. Autorisez la localisation si votre navigateur le demande." };
+        }
+        const service = text.match(/consultation|maternite|pediatrie|vaccination|laboratoire|soins? infirmiers?/);
+        if (service && /centre|hopital|trouver|chercher|rechercher/.test(text)) {
+          const city = text.match(/(?:a|dans|pres de|proche de)\s+([\p{L}-]+(?:\s+[\p{L}-]+){0,2})/u);
+          if (city) return { page: "centres", searchQuery: city[1], useLocation: false, answer: `Je cherche les centres de santé à ${city[1]} pour le service ${service[0]}.` };
+        }
         if (/alerte|urgence|proche|contact d'urgence/.test(text)) return { page: "alerte", searchQuery: "", answer: "J’ouvre la page de vos contacts d’urgence. Vous pourrez les enregistrer puis confirmer avant de lancer les appels." };
         if (/rendez|reservation|reserver|creneau|rdv/.test(text)) return { page: "rendezvous", searchQuery: "", answer: "J’ouvre la page de prise de rendez-vous. Vous pourrez choisir un centre, un service et un créneau." };
         if (/symptome|fievre|toux|douleur|mal de|nausee|respirer/.test(text)) return { page: "suivi", searchQuery: "", answer: "J’ouvre l’orientation des symptômes. Cet outil donne des informations générales et ne pose pas de diagnostic." };
         if (/suivi medical|dossier medical/.test(text)) return { page: "suiviMedical", searchQuery: "", answer: "J’ouvre la page de suivi médical." };
-        if (/service|maternite|pediatrie|vaccination|laboratoire|soin infirmier/.test(text)) return { page: "services", searchQuery: "", answer: "J’ouvre la page des services de santé." };
+        if (service || /service|maternite|pediatrie|vaccination|laboratoire|soin infirmier/.test(text)) return { page: "services", searchQuery: "", answer: `J’ouvre la rubrique des services de santé${service ? `, dont ${service[0]}` : ""}.` };
         if (/centre|hopital|adresse|localis|proximite|horaire|dispensaire/.test(text)) return { page: "centres", searchQuery: "", answer: "J’ouvre la recherche des centres de santé. Les informations affichées sont des exemples à vérifier auprès des établissements." };
         if (/assistant|fonctionnalite|fonctionnalites|application/.test(text)) return { page: "assistant", searchQuery: "", answer: "Voici l’assistante Relai Santé. Vous pouvez me demander un centre, un service, un rendez-vous ou une orientation générale." };
         return { page: "none", searchQuery: "", answer: "Je peux vous guider vers les centres, les services, les rendez-vous, l’orientation des symptômes ou les contacts d’urgence. Que souhaitez-vous ouvrir ?" };
       }
       async function askAssistant(message) {
+        const requestId = ++assistantRequestId;
         assistantHistory.push({ role: "user", content: message });
         sessionStorage.setItem("relaiAssistantHistory", JSON.stringify(assistantHistory.slice(-12)));
         if (currentPage === "assistant") appendBubble("Je cherche…", "bot");
@@ -1458,78 +1543,181 @@
           const response = await fetch("/api/assistant", { method: "POST", headers: authHeaders(), body: JSON.stringify({ message, history: assistantHistory.slice(-8, -1) }) });
           const result = await response.json();
           if (!response.ok) throw new Error(result.message || "L’assistante ne répond pas pour le moment.");
+          if (requestId !== assistantRequestId) return;
           const pending = document.querySelector("#chat .bubble.bot:last-child");
           if (pending?.textContent === "Je cherche…") pending.remove();
           assistantHistory.push({ role: "assistant", content: result.answer });
           sessionStorage.setItem("relaiAssistantHistory", JSON.stringify(assistantHistory.slice(-12)));
-          if (result.page && result.page !== "none" && document.getElementById(result.page)) {
+          if (result.useLocation) openNearbyCenters();
+          else if (result.page && result.page !== "none" && document.getElementById(result.page)) {
             showPage(result.page);
-            if (result.page === "centres" && result.searchQuery) { document.getElementById("centerSearch").value = result.searchQuery; renderCenters(); }
+            if (result.page === "centres" && result.searchQuery) { document.getElementById("centerSearch").value = result.searchQuery; loadLocalCenters({ q: result.searchQuery }); }
           }
           if (currentPage === "assistant") appendBubble(result.answer, "bot");
           else toast(result.answer);
           speak(result.answer);
         } catch (error) {
+          if (requestId !== assistantRequestId) return;
           const pending = document.querySelector("#chat .bubble.bot:last-child");
           if (pending?.textContent === "Je cherche…") pending.remove();
           const fallback = localAssistant(message);
           assistantHistory.push({ role: "assistant", content: fallback.answer });
           sessionStorage.setItem("relaiAssistantHistory", JSON.stringify(assistantHistory.slice(-12)));
-          if (fallback.page !== "none") showPage(fallback.page);
+          if (fallback.useLocation) openNearbyCenters();
+          else if (fallback.page !== "none") showPage(fallback.page);
           if (currentPage === "assistant") appendBubble(fallback.answer, "bot");
           else toast(fallback.answer);
           speak(fallback.answer);
         }
       }
       let recognition = null;
-      function toggleListening() {
-        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SR) {
-          toast("La dictée vocale n’est pas disponible dans ce navigateur.");
-          return;
+      let mediaRecorder = null;
+      let micStream = null;
+      let audioChunks = [];
+      let voiceSessionId = 0;
+      let voiceMaxDurationTimer = null;
+      let pendingVoiceTranscript = "";
+      function stopVoiceCapture(discard = false) {
+        if (discard) voiceSessionId++;
+        clearTimeout(voiceMaxDurationTimer);
+        const recorder = mediaRecorder;
+        mediaRecorder = null;
+        if (recorder && recorder.state !== "inactive") {
+          try { recorder.stop(); } catch {}
+        } else if (micStream) {
+          micStream.getTracks().forEach((track) => track.stop());
+          micStream = null;
         }
         if (recognition) {
-          recognition.stop();
+          const active = recognition;
+          recognition = null;
+          try { discard ? active.abort() : active.stop(); } catch {}
+        }
+      }
+      async function startVoiceCapture() {
+        const sessionId = ++voiceSessionId;
+        if (!window.isSecureContext) {
+          toast("Le micro nécessite une adresse HTTPS (ou localhost). Ouvrez le site dans Chrome ou Edge et autorisez le micro.");
           return;
         }
-        recognition = new SR();
-        recognition.lang = "fr-FR";
-        recognition.interimResults = false;
-        const b = document.getElementById("listenBtn");
-        b.textContent = "🔴 Je vous écoute…";
-        recognition.onresult = (e) => {
-          document.getElementById("chatMessage").value =
-            e.results[0][0].transcript;
-          document.querySelector(".chatinput").requestSubmit();
-        };
-        recognition.onerror = () =>
-          toast("Microphone indisponible. Vérifiez son autorisation.");
-        recognition.onend = () => {
-          b.textContent = "🎙 Parler";
-          recognition = null;
-        };
-        recognition.start();
+        const NativeSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (NativeSpeechRecognition) {
+          startSpeechRecognitionFallback(sessionId);
+          return;
+        }
+        if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+          startSpeechRecognitionFallback(sessionId);
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+          if (sessionId !== voiceSessionId || !voiceHoldStarted) {
+            stream.getTracks().forEach((track) => track.stop());
+            return;
+          }
+          micStream = stream;
+          const candidates = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"];
+          const mimeType = candidates.find((type) => MediaRecorder.isTypeSupported(type));
+          const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+          mediaRecorder = recorder;
+          audioChunks = [];
+          recorder.ondataavailable = (event) => { if (event.data?.size) audioChunks.push(event.data); };
+          recorder.onerror = () => { toast("Erreur pendant l’enregistrement. Réessayez."); if (sessionId === voiceSessionId) stopVoiceCapture(true); };
+          recorder.onstop = () => {
+            stream.getTracks().forEach((track) => track.stop());
+            if (micStream === stream) micStream = null;
+            if (sessionId !== voiceSessionId) return;
+            const audio = new Blob(audioChunks, { type: recorder.mimeType || mimeType || "audio/webm" });
+            audioChunks = [];
+            if (audio.size < 512) { toast("Je n’ai pas reçu assez de son. Maintenez le bouton et parlez plus longtemps."); return; }
+            transcribeVoice(audio, sessionId);
+      };
+          recorder.start(250);
+          const button = document.getElementById("listenBtn") || document.querySelector(".mic");
+          button?.classList.add("listening");
+          if (button?.id === "listenBtn") button.textContent = "Je vous écoute… relâchez pour envoyer";
+          voiceMaxDurationTimer = setTimeout(() => {
+            if (sessionId === voiceSessionId && mediaRecorder?.state === "recording") {
+              voiceHoldStarted = false;
+              toast("Enregistrement arrêté après 30 secondes.");
+              stopVoiceCapture(false);
+            }
+          }, 30000);
+        } catch (error) {
+          if (sessionId !== voiceSessionId) return;
+          const message = error?.name === "NotAllowedError" || error?.name === "PermissionDeniedError"
+            ? "Autorisez l’accès au microphone dans votre navigateur, puis réessayez."
+            : "Microphone indisponible. Vérifiez qu’il est branché et qu’aucune autre application ne le bloque.";
+          toast(message);
+        }
       }
-      function startVoiceCapture() {
-        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!SR) { toast("La dictée vocale n’est pas disponible dans ce navigateur."); return; }
-        if (recognition) return;
-        recognition = new SR(); recognition.lang = "fr-FR"; recognition.interimResults = false;
-        recognition.onresult = (e) => {
-          if (!voiceHoldStarted) return;
-          const transcript = e.results[0][0].transcript;
-          if (currentPage === "home") { toast(`Vous avez dit : « ${transcript} »`); askAssistant(transcript); }
-          else { const input = document.getElementById("chatMessage"); input.value = transcript; document.querySelector(".chatinput").requestSubmit(); }
-        };
-        recognition.onerror = () => toast("Microphone indisponible. Vérifiez son autorisation.");
-        recognition.onend = () => { recognition = null; document.querySelector(".mic")?.classList.remove("listening"); };
-        try { recognition.start(); } catch { recognition = null; }
+      function startSpeechRecognitionFallback(sessionId) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+          toast("Ce navigateur ne prend pas en charge le micro. Essayez Chrome ou Edge en HTTPS.");
+          return;
+        }
+        try {
+          const active = new SpeechRecognition();
+          active.lang = "fr-FR";
+          active.interimResults = false;
+          active.maxAlternatives = 1;
+          pendingVoiceTranscript = "";
+          recognition = active;
+          active.onresult = (event) => {
+            if (sessionId !== voiceSessionId) return;
+            const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+            if (transcript) pendingVoiceTranscript = transcript;
+          };
+          active.onerror = (event) => {
+            const message = event.error === "not-allowed" ? "Autorisez le microphone dans les réglages du navigateur." : "La reconnaissance vocale a échoué. Réessayez en HTTPS avec Chrome ou Edge.";
+            toast(message);
+          };
+          active.onend = () => {
+            if (recognition === active) recognition = null;
+            if (sessionId === voiceSessionId && !voiceHoldStarted && pendingVoiceTranscript) {
+              const transcript = pendingVoiceTranscript;
+              pendingVoiceTranscript = "";
+              submitVoiceTranscript(transcript);
+            }
+          };
+          active.start();
+          const button = document.getElementById("listenBtn") || document.querySelector(".mic");
+          button?.classList.add("listening");
+          if (button?.id === "listenBtn") button.textContent = "Je vous écoute… relâchez pour envoyer";
+        } catch {
+          toast("Impossible de démarrer le microphone. Vérifiez l’autorisation du navigateur.");
+        }
+      }
+      async function transcribeVoice(audio, sessionId) {
+        toast("Transcription de votre demande…");
+        try {
+          const response = await fetch("/api/transcribe", { method: "POST", headers: { "Content-Type": audio.type || "audio/webm" }, body: audio });
+          const result = await response.json().catch(() => ({}));
+          if (sessionId !== voiceSessionId) return;
+          if (!response.ok) throw new Error(result.message || "La transcription a échoué.");
+          submitVoiceTranscript(result.text);
+        } catch (error) {
+          if (sessionId === voiceSessionId) toast(error.message || "La transcription est indisponible. Réessayez.");
+        }
+      }
+      function submitVoiceTranscript(transcript) {
+        if (currentPage === "home") {
+          toast(`Vous avez dit : « ${transcript} »`);
+          askAssistant(transcript);
+          return;
+        }
+        const input = document.getElementById("chatMessage");
+        const form = document.querySelector(".chatinput");
+        if (input && form) { input.value = transcript; form.requestSubmit(); }
+        else askAssistant(transcript);
       }
       function speak(t) {
         if (!window.speechSynthesis) return;
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(t);
         u.lang = "fr-FR";
+        u.onstart = () => { if (recognition) { try { recognition.abort(); } catch {} recognition = null; } };
         window.speechSynthesis.speak(u);
       }
       function speakLast() {
@@ -1547,9 +1735,34 @@
       document
         .getElementById("centerSearch")
         .addEventListener("keydown", (e) => {
-          if (e.key === "Enter") renderCenters();
+          if (e.key === "Enter") searchCenters();
         });
       renderCenters();
+      const pendingServiceFilter = sessionStorage.getItem("relaiCenterFilter");
+      if (currentPage === "centres" && pendingServiceFilter) {
+        sessionStorage.removeItem("relaiCenterFilter");
+        filter = pendingServiceFilter;
+        document.querySelectorAll(".filter").forEach((button) => button.classList.toggle("selected", button.textContent.trim() === pendingServiceFilter));
+        renderCenters();
+      }
+      const appointmentDraft = sessionStorage.getItem("relaiAppointmentDraft");
+      if (currentPage === "rendezvous" && appointmentDraft) {
+        try {
+          const draft = JSON.parse(appointmentDraft);
+          const centerSelect = document.getElementById("rdvCenter");
+          if (draft.center && ![...centerSelect.options].some((option) => option.value === draft.center)) centerSelect.add(new Option(draft.center, draft.center));
+          if (draft.center) centerSelect.value = draft.center;
+          document.getElementById("rdvService").value = draft.service || document.getElementById("rdvService").value;
+          document.getElementById("rdvDate").value = draft.date || dates.value;
+          document.getElementById("rdvName").value = draft.name || "";
+          if (draft.slot) { const button = [...document.querySelectorAll("#slots .filter")].find((item) => item.textContent.trim() === draft.slot); if (button) chooseSlot(button, draft.slot); }
+          sessionStorage.removeItem("relaiAppointmentDraft");
+        } catch { sessionStorage.removeItem("relaiAppointmentDraft"); }
+      }
+      if (sessionStorage.getItem("relaiLocateOnLoad") === "1") {
+        sessionStorage.removeItem("relaiLocateOnLoad");
+        setTimeout(locateMe, 0);
+      }
     </script>
   </body>
 </html>
