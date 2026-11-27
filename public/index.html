@@ -1057,14 +1057,14 @@
     </main>
     <section id="alerte" class="page">
       <button class="back" onclick="showPage('home')">← Retour à l’accueil</button>
-      <div class="pagehead"><div><h1>Contacts d’urgence</h1><p>Enregistrez vos trois proches et confirmez avant de lancer les demandes d’appel.</p></div></div>
+      <div class="pagehead"><div><h1>Contacts d’urgence</h1><p>Enregistrez vos trois proches. Après confirmation, un SMS d’alerte sera envoyé à chacun et votre appareil tentera de lancer les appels.</p></div></div>
       <div class="card">
         <div class="modalhead">
           <h2>Prévenir mes proches</h2>
           <span class="badge">Alerte confirmée avant appel</span>
         </div>
         <p class="sub">
-            Vérifiez vos trois contacts. Après confirmation, votre téléphone tentera d’ouvrir un appel pour chacun.
+            Vérifiez vos trois contacts. Les numéros doivent être au format international, par exemple +2250700000000.
         </p>
         <div class="field">
           <label>Contact 1</label><input id="emergency1" placeholder="Nom et numéro de téléphone" />
@@ -1199,16 +1199,22 @@
           toast("Les trois contacts ont été enregistrés.");
         } catch (error) { toast(error.message || "Impossible d’enregistrer les contacts."); }
       }
-      function confirmAlert() {
+      async function confirmAlert() {
         const contacts = currentEmergencyContacts(), user = storedUser();
         if (!user || contacts.some(c => !c.phone)) { toast("Connectez-vous et renseignez les trois contacts."); return; }
         const saved = user.emergencyContacts || [];
         if (contacts.some((c, i) => c.phone !== saved[i]?.phone || c.name !== saved[i]?.name)) { toast("Enregistrez les modifications avant de lancer l’alerte."); return; }
-        if (!confirm(`Confirmer l’alerte et tenter d’appeler les trois proches ?\n${contacts.map(c => `${c.name} : ${c.phone}`).join("\n")}`)) return;
-        closeModal();
-        // L’ouverture intervient directement après le geste de confirmation.
+        if (!confirm(`Confirmer l’alerte ? Un SMS sera envoyé aux trois proches et votre appareil tentera de lancer les appels.\n${contacts.map(c => `${c.name} : ${c.phone}`).join("\n")}`)) return;
+        const alertRequest = fetch("/api/alerts", { method: "POST", headers: authHeaders(), body: JSON.stringify({ confirmed: true }) });
+        // Les demandes d’appel sont lancées immédiatement après le geste de confirmation.
         contacts.forEach(c => window.open(`tel:${c.phone.replace(/[^+\d]/g, "")}`, "_blank"));
-        toast("Les demandes d’appel ont été transmises à votre appareil.");
+        toast("Envoi du message d’alerte en cours…");
+        try {
+          const response = await alertRequest, data = await response.json();
+          if (!response.ok && response.status !== 207) throw new Error(data.message || "L’envoi du message a échoué.");
+          const failed = data.failedContacts?.length ? ` Échec pour : ${data.failedContacts.join(", ")}.` : "";
+          toast((data.message || `Message accepté pour ${data.sent} contact(s) sur 3.`) + failed);
+        } catch (error) { toast(error.message || "Le SMS n’a pas pu être envoyé. Contactez directement les secours."); }
       }
       function closeModal() {
         showPage("home");
@@ -1449,7 +1455,7 @@
         sessionStorage.setItem("relaiAssistantHistory", JSON.stringify(assistantHistory.slice(-12)));
         if (currentPage === "assistant") appendBubble("Je cherche…", "bot");
         try {
-          const response = await fetch("/api/assistant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message, history: assistantHistory.slice(-8, -1) }) });
+          const response = await fetch("/api/assistant", { method: "POST", headers: authHeaders(), body: JSON.stringify({ message, history: assistantHistory.slice(-8, -1) }) });
           const result = await response.json();
           if (!response.ok) throw new Error(result.message || "L’assistante ne répond pas pour le moment.");
           const pending = document.querySelector("#chat .bubble.bot:last-child");

@@ -1,9 +1,11 @@
-﻿# Relai Santé
+# Relai Santé
 
 ## Lancer l’application
 
-Définissez `OPENAI_API_KEY` dans l’environnement du serveur pour activer l’assistante IA. Vous pouvez définir `OPENAI_MODEL` pour choisir un modèle compatible Responses API (par défaut `gpt-6.2-sol`) et `MONGODB_URI` pour sélectionner la base MongoDB. Gardez ces clés dans l’environnement du serveur, jamais dans le code du navigateur.
+Copiez `.env.example` vers `.env`, puis renseignez `ANTHROPIC_API_KEY`. La clé est chargée uniquement côté serveur et n’est jamais envoyée au navigateur. `ANTHROPIC_MODEL` vaut `claude-sonnet-5` par défaut. Renseignez aussi `MONGODB_URI` et `JWT_SECRET` pour l’authentification.
 
-Puis lancez `node server.js` et ouvrez `http://localhost:2000`.
+Lancez `node server.js` et ouvrez `http://localhost:2000`.
 
-L’assistante combine la reconnaissance vocale du navigateur, l’API Responses côté serveur et la synthèse vocale française du navigateur. Elle peut répondre, puis ouvrir la page Relai Santé correspondant à la fonctionnalité demandée. Les pages sont accessibles avec des fragments d’URL comme `/#centres`, `/#services`, `/#rendezvous`, `/#suivi` et `/#alerte`.
+L’assistante envoie au serveur Express le texte reconnu par le navigateur et les derniers tours de conversation. Express appelle l’API Messages d’Anthropic, puis renvoie une réponse et, si demandé, la page à ouvrir. La route est réservée aux utilisateurs connectés et limitée à 20 requêtes par adresse IP sur 10 minutes. Les commandes de navigation de secours restent locales si l’API IA ne répond pas.
+
+Pour les alertes SMS, renseignez les identifiants Twilio dans `.env` : `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, et soit `TWILIO_FROM_NUMBER`, soit `TWILIO_MESSAGING_SERVICE_SID`. Après confirmation, le serveur envoie le même message aux trois numéros d’urgence enregistrés en base. Les numéros doivent être au format international E.164, par exemple `+2250700000000`. Twilio doit disposer d’un expéditeur autorisé pour les pays concernés ; en mode d’essai, les destinataires doivent être vérifiés.
