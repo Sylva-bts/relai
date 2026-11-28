@@ -1018,7 +1018,7 @@
                 onkeyup="if (event.key === ' ' || event.key === 'Enter') voicePressEnd(event)"
               >
                 Maintenir pour parler</button
-              ><button class="btn outline" onclick="speakLast()">
+              ><button class="btn outline" id="replaySpeechBtn" onclick="speakLast()" aria-label="Réécouter la dernière réponse vocale">
                 🔊 Réécouter</button
               ><button class="btn outline" onclick="stopSpeaking()">
                 ■ Arrêter la voix
@@ -1092,7 +1092,7 @@
     <section id="alertes" class="page">
       <button class="back" onclick="showPage('home')">← Retour à l’accueil</button>
       <div class="pagehead"><div><h1>Alerter mes proches</h1><p>Après confirmation, un message d’urgence et un appel seront lancés vers les trois contacts enregistrés.</p></div></div>
-      <div class="card"><h2>Destinataires</h2><div id="emergencySummary" class="sub" aria-live="polite"></div><div class="cardactions"><button class="btn outline" onclick="showPage('contacts')">Gérer les contacts</button><button class="btn" style="background:#c92c3b" onclick="confirmAlert()">Confirmer et lancer l’alerte</button></div></div>
+      <div class="card"><h2>Destinataires</h2><div id="emergencySummary" class="sub" aria-live="polite"></div><p class="sub">WhatsApp ouvre le message préparé : il faut appuyer sur Envoyer dans WhatsApp pour le transmettre.</p><div class="cardactions"><button class="btn outline" onclick="showPage('contacts')">Gérer les contacts</button><button class="btn" style="background:#c92c3b" onclick="confirmAlert()">Confirmer et lancer l’alerte</button></div></div>
     </section>
     <section id="profil" class="page">
       <button class="back" onclick="showPage('home')">← Retour à l’accueil</button>
@@ -1148,10 +1148,12 @@
         selectedSymptoms = new Set(),
         selectedSlot = "";
       let lastSpeech = "";
+      let speechRequestId = 0;
       let currentPage = "home";
       let assistantHistory = [];
       try { assistantHistory = JSON.parse(sessionStorage.getItem("relaiAssistantHistory") || "[]"); } catch { assistantHistory = []; }
       let assistantRequestId = 0;
+      let userLocationRequested = false;
       let voiceHoldStarted = false;
       let voicePressTimer = null;
       let voiceClickTimer = null;
@@ -1192,6 +1194,14 @@
           }
           return;
         }
+        // A short press on the main voice button silences only the current reply.
+        // The next long press can start a fresh recording, and later replies remain audible.
+        if (window.speechSynthesis?.speaking || window.speechSynthesis?.paused) {
+          clearTimeout(voiceClickTimer);
+          voiceClickCount = 0;
+          stopSpeaking();
+          return;
+        }
         stopVoiceCapture(true);
         voiceClickCount++;
         if (voiceClickCount >= 2) {
@@ -1229,7 +1239,11 @@
         currentPage = id;
         if (options.updateHistory !== false && location.hash !== `#${id}`) history.pushState({ page: id }, "", `#${id}`);
         window.scrollTo({ top: 0, behavior: "smooth" });
-        if (id === "centres") renderCenters();
+        if (id === "centres") {
+          renderCenters();
+          const search = document.getElementById("centerSearch")?.value.trim();
+          if (!userLocationRequested && !search && !sessionStorage.getItem("relaiCenterQuery") && sessionStorage.getItem("relaiLocateOnLoad") !== "1") setTimeout(locateMe, 0);
+        }
         if (id === "contacts") fillEmergencyInputs();
         if (id === "alertes") renderEmergencySummary();
         if (id === "profil") renderProfile();
@@ -1259,6 +1273,12 @@
         const user = storedUser();
         (user?.emergencyContacts || []).forEach((c, i) => { const input = document.getElementById(`emergency${i + 1}`); if (input && !input.value) input.value = `${c.name} — ${c.phone}`; });
       }
+      function buildWhatsAppAlertUrl(contact, user) {
+        const fullName = [user.prenom, user.nom].filter(Boolean).join(" ") || user.nom || "Un utilisateur";
+        const digits = String(contact.phone || "").replace(/\D/g, "");
+        const message = `ALERTE \u2014 Relais Sant\u00e9\n${fullName} a d\u00e9clench\u00e9 une alerte.\nT\u00e9l\u00e9phone : ${user.contact || "non renseign\u00e9"}.\nMerci de le/la contacter imm\u00e9diatement et de l'aider a joindre un centre de sant\u00e9.`;
+        return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+      }
       function renderEmergencySummary() {
         const summary = document.getElementById("emergencySummary"), user = storedUser();
         if (!summary) return;
@@ -1266,7 +1286,14 @@
         if (!user) { summary.textContent = "Connectez-vous pour enregistrer vos trois contacts d’urgence."; return; }
         const contacts = user.emergencyContacts || [];
         if (contacts.length !== 3) { summary.textContent = "Ajoutez d’abord vos trois contacts d’urgence."; return; }
-        contacts.forEach((contact) => { const row = document.createElement("p"); row.textContent = `${contact.name} : ${contact.phone}`; summary.appendChild(row); });
+        contacts.forEach((contact) => {
+          const row = document.createElement("p");
+          const details = document.createElement("span"); details.textContent = `${contact.name} : ${contact.phone} `;
+          const link = document.createElement("a");
+          link.href = buildWhatsAppAlertUrl(contact, user);
+          link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = "Pr\u00e9venir par WhatsApp";
+          row.append(details, link); summary.appendChild(row);
+        });
       }
       function renderProfile() {
         const content = document.getElementById("profileContent"), user = storedUser();
@@ -1300,6 +1327,17 @@
           toast("Les trois contacts ont été enregistrés.");
         } catch (error) { toast(error.message || "Impossible d’enregistrer les contacts."); }
       }
+      function twilioErrorHint(code) {
+        const hints = {
+          "21408": "Destination bloquee par les Geo Permissions Twilio; verifiez que la Cote d'Ivoire est autorisee.",
+          "21612": "La combinaison expediteur/destinataire n'est pas prise en charge par Twilio.",
+          "21606": "Le numero expediteur n'est pas un numero Twilio autorise pour les SMS.",
+          "20003": "Twilio refuse les identifiants du compte.",
+          "21614": "Le numero destinataire n'est pas un mobile joignable par SMS.",
+          "21657": "Le Sender ID alphanumerique est invalide ou non enregistre pour la Cote d'Ivoire."
+        };
+        return hints[String(code)] || "Consultez ce code dans le journal des erreurs Twilio.";
+      }
       async function confirmAlert() {
         const user = storedUser(), contacts = user?.emergencyContacts || [];
         if (!authToken() || contacts.length !== 3 || contacts.some((contact) => !contact.phone)) { toast("Connectez-vous et enregistrez vos trois contacts d’urgence."); return; }
@@ -1309,9 +1347,10 @@
         toast("Envoi du message d’alerte en cours…");
         try {
           const response = await alertRequest, data = await response.json();
-          if (!response.ok && response.status !== 207) throw new Error(data.message || "L’envoi du message a échoué.");
+          const codes = data.providerErrors?.length ? ` Codes Twilio : ${data.providerErrors.map((item) => `${item.channel}/${item.contact}: ${item.code} (${twilioErrorHint(item.code)})`).join("; ")}.` : "";
+          if (!response.ok && response.status !== 207) throw new Error((data.message || "Alert request failed.") + codes);
           const failed = data.failedContacts?.length ? ` Échec pour : ${data.failedContacts.join(", ")}.` : "";
-          toast((data.message || `Message accepté pour ${data.sent} contact(s) sur 3.`) + failed);
+          toast((data.message || `Message accepte pour ${data.sent} contact(s) sur 3.`) + failed + codes);
         } catch (error) { toast(error.message || "Le SMS n’a pas pu être envoyé. Contactez directement les secours."); }
       }
       function closeModal() {
@@ -1345,7 +1384,7 @@
           const icon = document.createElement("div"); icon.className = "facilityicon"; icon.textContent = "🏥";
           const info = document.createElement("div");
           const name = document.createElement("h3"); name.textContent = center.name || "Centre de santé";
-          const area = document.createElement("div"); area.className = "sub"; area.textContent = `📍 ${center.area || "Adresse non renseignée"} · ${center.distance || "Distance inconnue"}`;
+          const area = document.createElement("div"); area.className = "sub"; area.textContent = `📍 ${center.area || "Adresse non renseignée"} · ${center.distance || "Distance inconnue"}${center.distanceType ? ` (${center.distanceType})` : ""}`;
           const chips = document.createElement("div"); chips.className = "chips";
           (center.services || []).forEach((service) => { const chip = document.createElement("span"); chip.className = "chip"; chip.textContent = service; chips.appendChild(chip); });
           if (center.demo) { const sample = document.createElement("span"); sample.className = "chip"; sample.textContent = "Démonstration"; chips.appendChild(sample); }
@@ -1418,7 +1457,7 @@
               const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(Number(params.lat))) * Math.cos(radians(center.lat)) * Math.sin(dLon / 2) ** 2;
               return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
             };
-            fallback = demoCenters.map((center) => ({ ...center, distance: `${distance(center).toFixed(1)} km` })).filter((center) => Number.parseFloat(center.distance) <= 20).sort((a, b) => Number.parseFloat(a.distance) - Number.parseFloat(b.distance));
+            fallback = demoCenters.map((center) => ({ ...center, distance: `${distance(center).toFixed(1)} km`, distanceType: "à vol d’oiseau (estimation)", sortDistanceKm: distance(center) })).filter((center) => center.sortDistanceKm <= 20).sort((a, b) => a.sortDistanceKm - b.sortDistanceKm);
           }
           if (fallback.length) {
             centers = fallback;
@@ -1433,6 +1472,7 @@
         }
       }
       function locateMe() {
+        userLocationRequested = true;
         const s = document.getElementById("geoStatus");
         if (!navigator.geolocation) {
           s.textContent =
@@ -1443,8 +1483,7 @@
         navigator.geolocation.getCurrentPosition(
           (pos) => {
             const { latitude, longitude } = pos.coords;
-            s.textContent = `Position trouvée (${latitude.toFixed(3)}, ${longitude.toFixed(3)}). Les distances sont des estimations de démonstration.`;
-            s.textContent = "Position détectée. Recherche des centres locaux…";
+            s.textContent = "Position détectée. Recherche des centres et calcul des distances par la route…";
             document.getElementById("centerSearch").value = "";
             loadLocalCenters({ lat: String(latitude), lon: String(longitude) });
           },
@@ -1595,60 +1634,105 @@
           ? selectedSymptoms.delete(s)
           : selectedSymptoms.add(s);
       }
-      function analyzeSymptoms() {
-        const r = document.getElementById("symptomResult");
-        const sy = [...selectedSymptoms],
-          temp = parseFloat(document.getElementById("temperature").value),
-          other = document.getElementById("otherSymptom").value.trim();
-        r.className = "result show";
-        let title = "Il manque quelques informations",
-          text =
-            "Sélectionnez au moins un symptôme pour obtenir une orientation générale.";
-        let isUrgent = false;
-        if (sy.length || other) {
-          isUrgent =
-            sy.includes("Difficulté à respirer") ||
-            sy.includes("Douleur thoracique") ||
-            temp >= 40;
-          if (isUrgent) {
-            r.classList.add("danger");
-            title = "Demandez une aide médicale rapidement";
-            text =
-              "Vous avez indiqué un signe qui peut nécessiter une aide immédiate. Appelez le SAMU au 185 maintenant. Vous pouvez aussi ouvrir Alertes pour prévenir vos proches.";
-          } else if (
-            sy.includes("Fièvre / température") &&
-            sy.includes("Mal de tête")
-          ) {
-            title = "Fièvre et mal de tête signalés";
-            text =
-              "Ces signes peuvent accompagner des infections courantes, entre autres causes. Ils ne suffisent pas à identifier une maladie. " +
-              (sy.includes("Nausées")
-                ? "Les nausées sont un symptôme supplémentaire à signaler au soignant, mais ne permettent pas à elles seules de conclure à une autre maladie. "
-                : "") +
-              "Surveillez votre état, hydratez-vous si vous le pouvez et demandez conseil à un professionnel si les symptômes persistent ou s’aggravent.";
-          } else if (
-            sy.includes("Mal de ventre") &&
-            (sy.includes("Nausées") || sy.includes("Vomissements"))
-          ) {
-            title = "Douleur abdominale avec symptômes digestifs";
-            text =
-              "Plusieurs causes sont possibles. Faites-vous évaluer si la douleur est forte, persistante, localisée, ou si vous ne pouvez pas garder de liquides.";
-          } else {
-            title = "Pistes provisoires a confirmer";
-            text =
-              "Les symptômes décrits peuvent avoir différentes causes. Notez leur évolution et sollicitez un professionnel de santé si cela persiste, s’aggrave ou vous inquiète.";
-          }
-          if (temp >= 38)
-            text += ` La température saisie (${temp} °C) correspond généralement à de la fièvre; confirmez la mesure et son évolution.`;
-          if (other)
-            text += ` Autre symptôme à mentionner au soignant : « ${other} ».`;
-          text += " Ces pistes sont provisoires et ne constituent pas un diagnostic. Seul un professionnel de sante peut poser un diagnostic. Demandez son avis.";
+      function symptomAssessment(sy, temp, other) {
+        const details = String(other || "").toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const has = (index) => sy.includes(symptomNames[index]);
+        const fever = temp >= 38 || has(1) || /fievre|fever/.test(details);
+        const headache = has(0) || /mal (?:de|a la) tete|cephalee|headache/.test(details);
+        const cough = has(4) || /toux|tousse|cough/.test(details);
+        const gi = has(6) || has(7) || has(2) || /vomit|diarrhee|nausee/.test(details);
+        const stomach = has(3) || /mal de ventre|douleur abdominale|ventre/.test(details);
+        const chills = /frisson|courbature|douleur musculaire/.test(details);
+        if (fever && headache) return {
+          title: "Hypoth\u00e8ses a v\u00e9rifier rapidement",
+          text: "En C\u00f4te d'Ivoire, une fi\u00e8vre avec mal de t\u00eate peut faire penser au paludisme, surtout avec frissons ou courbatures. Une infection virale ou une autre infection peut donner les memes signes : seul un test rapide (TDR) ou une goutte \u00e9paisse peut confirmer le paludisme. Faites-vous examiner et tester aujourd'hui; ne commencez pas un antipaludique sans avis m\u00e9dical."
+        };
+        if (fever && cough) return {
+          title: "Infection respiratoire possible; paludisme \u00e0 exclure",
+          text: "La fi\u00e8vre et la toux peuvent correspondre a une infection respiratoire virale, mais en C\u00f4te d'Ivoire le paludisme fait aussi partie des causes a v\u00e9rifier. Un professionnel pourra examiner votre respiration et proposer un test de paludisme. Consultez rapidement si la fi\u00e8vre persiste ou augmente."
+        };
+        if (fever && (stomach || gi)) return {
+          title: "Causes infectieuses possibles",
+          text: "La fi\u00e8vre associ\u00e9e aux naus\u00e9es, vomissements, diarrh\u00e9e ou douleurs abdominales peut venir d'une infection digestive; le paludisme ou d'autres infections restent aussi possibles. Un examen et, selon le contexte, un test rapide de paludisme aideront a distinguer ces causes. Consultez rapidement, surtout si vous ne gardez pas les liquides."
+        };
+        if (fever) return {
+          title: "Fi\u00e8vre : infection \u00e0 rechercher",
+          text: "Le paludisme est une possibilite en C\u00f4te d'Ivoire, mais les sympt\u00f4mes seuls ne permettent pas de le distinguer d'autres infections. Faites-vous evaluer et realiser rapidement un test de paludisme (TDR ou goutte \u00e9paisse), surtout si la fi\u00e8vre persiste."
+        };
+        if (stomach && gi) return {
+          title: "Gastro-enterite ou infection digestive possible",
+          text: "L'association douleur abdominale, naus\u00e9es, vomissements ou diarrh\u00e9e peut evoquer une gastro-enterite ou une infection alimentaire, entre autres causes. Faites-vous examiner si la douleur est intense ou localis\u00e9e, s'il y a du sang, ou si vous n'arrivez pas \u00e0 boire."
+        };
+        if (cough) return {
+          title: "Causes possibles de la toux",
+          text: "Une infection virale des voies respiratoires est fr\u00e9quente; une allergie ou une irritation peuvent aussi provoquer une toux. Si vous avez de la fi\u00e8vre, le paludisme doit aussi etre envisage en C\u00f4te d'Ivoire et verifie par un test. Consultez si la toux s'aggrave, dure ou s'accompagne d'un essoufflement."
+        };
+        if (headache) return {
+          title: "Causes possibles du mal de t\u00eate",
+          text: "Un mal de t\u00eate peut accompagner une infection, un manque de sommeil ou une d\u00e9shydratation. S'il s'accompagne de fi\u00e8vre en C\u00f4te d'Ivoire, le paludisme est une hypoth\u00e8se a tester; d'autres infections peuvent donner les memes signes. Un mal de t\u00eate brutal et intense ou associe a une confusion, une faiblesse ou des troubles de la parole exige une aide urgente."
+        };
+        if (has(9) || has(5)) return {
+          title: "Symptome necessitant une \u00e9valuation urgente",
+          text: "Une douleur thoracique ou une difficulte a respirer peut avoir plusieurs causes, dont certaines graves. Appelez le SAMU au 185 ou rendez-vous immediatement dans un centre de soins."
+        };
+        if (has(10)) return {
+          title: "Eruption cutanee : plusieurs causes possibles",
+          text: "Une eruption peut etre li\u00e9e a une allergie, une infection ou une irritation; son aspect et son evolution comptent. Consultez rapidement si elle s'etend vite, s'accompagne de fi\u00e8vre, gonflement du visage, douleur importante ou difficulte a respirer."
+        };
+        return {
+          title: "Hypoth\u00e8ses provisoires",
+          text: "Ces signes peuvent avoir plusieurs causes et les informations saisies ne suffisent pas a les distinguer. Decrivez leur debut et leur evolution a un professionnel de sant\u00e9; si une fi\u00e8vre apparait, demandez notamment si un test de paludisme est indique."
+        };
+      }
+      let symptomAnalysisRequestId = 0;
+      async function analyzeSymptoms() {
+        const resultBox = document.getElementById("symptomResult");
+        const symptoms = [...selectedSymptoms];
+        const temperature = parseFloat(document.getElementById("temperature").value);
+        const other = document.getElementById("otherSymptom").value.trim();
+        const requestId = ++symptomAnalysisRequestId;
+        resultBox.className = "result show";
+        const render = (title, text, urgent = false) => {
+          resultBox.className = urgent ? "result show danger" : "result show";
+          resultBox.replaceChildren();
+          const heading = document.createElement("h3"); heading.textContent = title;
+          const description = document.createElement("p"); description.textContent = text;
+          const action = document.createElement("button");
+          action.className = "btn secondary";
+          action.textContent = urgent ? "Ouvrir Alertes" : "Trouver un centre de sant\u00e9";
+          action.onclick = () => showPage(urgent ? "alertes" : "centres");
+          resultBox.append(heading, description, action);
+        };
+        if (!symptoms.length && !other && !Number.isFinite(temperature)) {
+          render("Il manque quelques informations", "S\u00e9lectionnez au moins un sympt\u00f4me, saisissez une temp\u00e9rature ou d\u00e9crivez ce que vous ressentez.");
+          return;
         }
-        r.replaceChildren();
-        const heading = document.createElement("h3"); heading.textContent = title;
-        const description = document.createElement("p"); description.textContent = text;
-        const action = document.createElement("button"); action.className = "btn secondary"; action.textContent = isUrgent ? "Ouvrir Alertes" : "Trouver un centre de santé"; action.onclick = () => showPage(isUrgent ? "alertes" : "centres");
-        r.append(heading, description, action);
+        const normalizedOther = other.toLocaleLowerCase("fr").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "");
+        const urgent = symptoms.includes(symptomNames[5]) || symptoms.includes(symptomNames[9]) || temperature >= 40 || /confusion|convulsion|perte de connaissance|saignement important|difficulte a parler|visage affaisse|douleur abdominale intense/.test(normalizedOther);
+        if (urgent) {
+          render("Demandez une aide m\u00e9dicale urgente", "Ces signes peuvent correspondre \u00e0 une urgence. Appelez le SAMU au 185 ou rendez-vous imm\u00e9diatement dans un centre de soins. N'attendez pas une r\u00e9ponse de l'IA.", true);
+          return;
+        }
+        const fallback = symptomAssessment(symptoms, temperature, other);
+        const temperatureText = Number.isFinite(temperature) ? " Temp\u00e9rature mesur\u00e9e : " + temperature + " \u00b0C." : "";
+        const details = "Sympt\u00f4mes signal\u00e9s : " + (symptoms.join(", ") || "aucun sympt\u00f4me s\u00e9lectionn\u00e9") + "." + temperatureText + (other ? " Pr\u00e9cision : " + other : "");
+        render("L'assistant IA analyse vos sympt\u00f4mes", "Je recherche des hypoth\u00e8ses possibles. Si le service IA est indisponible, une orientation de secours s'affichera.");
+        try {
+          const response = await fetch("/api/assistant", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: "Analyse ces sympt\u00f4mes et propose les causes possibles les plus pertinentes, sans poser de diagnostic certain ni conseiller de medicament. Si une fi\u00e8vre est signalee en C\u00f4te d'Ivoire, indique si le paludisme fait partie des hypoth\u00e8ses et recommande le test approprie. Explique les signes d'urgence et demande un avis professionnel. " + details })
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || !data.answer) throw new Error(data.message || "IA indisponible");
+          if (requestId !== symptomAnalysisRequestId) return;
+          const aiUrgent = /appelez le samu|urgence grave|appelez imm[ée]diatement/.test(String(data.answer).toLocaleLowerCase("fr"));
+          render("Hypoth\u00e8ses propos\u00e9es par l'assistant IA", data.answer + " Ces hypoth\u00e8ses ne confirment pas un diagnostic; faites-vous examiner par un professionnel de sant\u00e9.", aiUrgent);
+        } catch (error) {
+          if (requestId !== symptomAnalysisRequestId) return;
+          const quotaNotice = /quota|insufficient_quota/i.test(error.message || "") ? "Le quota OpenAI est atteint. " : "Le service IA est indisponible. ";
+          render("Orientation de secours", quotaNotice + fallback.text + " Cette orientation ne confirme pas un diagnostic; demandez l'avis d'un professionnel de sant\u00e9.");
+        }
       }
       function botReply(msg) {
         const s = msg.toLowerCase();
@@ -1680,6 +1764,23 @@
         askAssistant(msg);
         i.value = "";
       }
+      function localHealthAnswer(message) {
+        const text = String(message || "").toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        if (/paludisme|malaria/.test(text)) return "Le paludisme peut provoquer fi\u00e8vre, frissons, mal de t\u00eate, fatigue et parfois naus\u00e9es ou vomissements. Ces signes ne suffisent pas \u00e0 le confirmer : demandez un TDR ou une goutte \u00e9paisse rapidement, surtout avec de la fi\u00e8vre.";
+        if (/migraine/.test(text)) return "Une migraine est possible avec des crises r\u00e9currentes de mal de t\u00eate, parfois avec naus\u00e9es et sensibilit\u00e9 \u00e0 la lumi\u00e8re; d'autres causes existent. Une premi\u00e8re crise intense, brutale ou accompagn\u00e9e de troubles neurologiques demande une \u00e9valuation urgente.";
+        const fever = /fievre|temperature|\b38\b|\b39\b/.test(text);
+        const headache = /mal (?:de|a la) tete|cephalee|tete qui fait mal/.test(text);
+        const cough = /toux|tousse|tousser/.test(text);
+        const digestive = /nausee|vomit|diarrhee|mal au ventre|douleur abdominale/.test(text);
+        if (fever && headache) return "Une fi\u00e8vre avec mal de t\u00eate peut correspondre au paludisme, qui doit etre recherche en C\u00f4te d'Ivoire, mais aussi a une infection virale ou une autre infection. Les sympt\u00f4mes seuls ne permettent pas de trancher : faites-vous tester rapidement par TDR ou goutte \u00e9paisse et demandez un avis m\u00e9dical aujourd'hui. Quelle temperature avez-vous mesur\u00e9e et depuis quand ?";
+        if (fever && cough) return "Une infection respiratoire virale est possible; en C\u00f4te d'Ivoire, le paludisme reste aussi une hypoth\u00e8se a v\u00e9rifier en cas de fi\u00e8vre. Un examen et un test rapide aideront a distinguer les causes. Depuis quand avez-vous de la fi\u00e8vre et avez-vous du mal a respirer ?";
+        if (fever && digestive) return "Ces signes peuvent venir d'une infection digestive; le paludisme et d'autres infections peuvent aussi donner de la fi\u00e8vre. Il faut un examen et, si indique, un test de paludisme pour distinguer ces causes. Consultez rapidement si vous vomissez beaucoup, avez du sang ou n'arrivez pas \u00e0 boire.";
+        if (fever) return "Le paludisme est une cause possible de fi\u00e8vre en C\u00f4te d'Ivoire, mais d'autres infections sont fr\u00e9quentes et les signes se ressemblent. Faites-vous evaluer rapidement et demandez un test de paludisme; le resultat aide le professionnel a choisir la bonne prise en charge.";
+        if (digestive) return "Nausees, vomissements, diarrh\u00e9e ou douleurs abdominales peuvent evoquer une gastro-enterite ou une infection alimentaire, entre autres causes. Consultez rapidement en cas de douleur forte/localis\u00e9e, sang dans les selles ou signes de d\u00e9shydratation.";
+        if (cough) return "Une toux est souvent li\u00e9e a une infection virale, mais une allergie ou une irritation sont aussi possibles. Si vous avez de la fi\u00e8vre, faites-vous evaluer, notamment pour v\u00e9rifier un paludisme en C\u00f4te d'Ivoire. Un essoufflement ou une douleur thoracique necessite une aide urgente.";
+        if (/mal (?:de|a la) tete|cephalee|tete qui fait mal/.test(text)) return "Un mal de t\u00eate peut etre lie a une infection, au manque de sommeil ou a une d\u00e9shydratation, entre autres causes. S'il y a aussi de la fi\u00e8vre, le paludisme est une hypoth\u00e8se a tester en C\u00f4te d'Ivoire. Un mal de t\u00eate soudain et intense, une faiblesse, une confusion ou des troubles de la parole sont des urgences.";
+        return "Plusieurs causes peuvent expliquer ces sympt\u00f4mes. Je peux proposer des pistes, mais pas confirmer une maladie sans examen. Decrivez le debut, la duree, la temperature et les autres signes; un professionnel pourra orienter les examens necessaires.";
+      }
       function localAssistant(message) {
         const text = message.toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
         const action = /voir|trouv|cherch|recherch|ouvrir|ouvre|veux|voudrais|aimerais|emmene|amene|montre|aller|acceder|rendez|reserver|affiche/.test(text);
@@ -1700,7 +1801,7 @@
         if (/profil|mon compte|mes informations/.test(text) && action) return { page: "home", answer: "Ouvrez votre profil depuis l’icône en haut de la page." };
         if (/accueil|page principale/.test(text) && action) return { page: "home", answer: "Je vous ramène à l’accueil." };
         if (/application|fonctionnalite|fonctionnalites|comment utiliser/.test(text)) return { page: "none", answer: "Relais Santé permet de chercher des centres par ville ou proximité, consulter des services, préparer un rendez-vous, obtenir une orientation santé générale et alerter trois proches après confirmation." };
-        if (/sante|fievre|toux|douleur|grossesse|enfant|prevention|symptome|medicament|hygiene/.test(text)) return { page: "none", answer: "Je peux donner des informations générales, mais pas poser de diagnostic ni conseiller une posologie. Pour un avis adapté à votre situation, contactez un professionnel de santé." };
+        if (/sante|fievre|toux|douleur|grossesse|enfant|prevention|symptome|medicament|hygiene|nausee|vomit|diarrhee|mal de tete|cephalee|mal au ventre|ventre|abdominal|migraine|paludisme|malaria|courbature|frisson|eruption/.test(text)) return { page: "none", answer: localHealthAnswer(message) };
         return { page: "none", answer: "Je peux uniquement répondre sur la santé et l’utilisation de Relais Santé. Que souhaitez-vous savoir sur l’application ou votre santé ?" };
       }
       function explainPage(page) {
@@ -1751,7 +1852,7 @@
           const pending = document.querySelector("#chat .bubble.bot:last-child");
           if (pending?.textContent === "Je cherche…") pending.remove();
           const fallback = localAssistant(message);
-          fallback.answer = `${/OPENAI_API_KEY|fetch failed|joindre OpenAI/i.test(error.message || "") ? "L’assistante IA n’est pas joignable pour le moment. " : ""}${fallback.answer}`;
+          fallback.answer = `${/insufficient_quota|quota/i.test(error.message || "") ? "Quota OpenAI atteint : voici une orientation de secours. " : /OPENAI_API_KEY|fetch failed|joindre OpenAI/i.test(error.message || "") ? "Le service IA est temporairement indisponible. Voici une orientation de secours. " : ""}${fallback.answer}`;
           if (fallback.page && fallback.page !== "none") fallback.answer = `${fallback.answer} ${explainPage(fallback.page)}`;
           assistantHistory.push({ role: "assistant", content: fallback.answer });
           sessionStorage.setItem("relaiAssistantHistory", JSON.stringify(assistantHistory.slice(-12)));
@@ -1907,19 +2008,47 @@
         else askAssistant(transcript);
       }
       function speak(t) {
-        if (!window.speechSynthesis) return;
+        if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") {
+          toast("La lecture vocale n'est pas disponible dans ce navigateur.");
+          return;
+        }
         window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(t);
+        const requestId = ++speechRequestId;
+        lastSpeech = String(t || "").trim();
+        if (!lastSpeech) return;
+        const u = new SpeechSynthesisUtterance(lastSpeech);
         u.lang = "fr-FR";
-        u.onstart = () => { if (recognition) { try { recognition.abort(); } catch {} recognition = null; } };
+        updateSpeechButton("speaking");
+        u.onstart = () => { if (requestId !== speechRequestId) return; updateSpeechButton("speaking"); if (recognition) { try { recognition.abort(); } catch {} recognition = null; } };
+        u.onpause = () => { if (requestId === speechRequestId) updateSpeechButton("paused"); };
+        u.onresume = () => { if (requestId === speechRequestId) updateSpeechButton("speaking"); };
+        u.onend = () => { if (requestId === speechRequestId) updateSpeechButton("idle"); };
+        u.onerror = () => { if (requestId === speechRequestId) updateSpeechButton("idle"); };
         window.speechSynthesis.speak(u);
       }
+      function updateSpeechButton(state = "idle") {
+        const button = document.getElementById("replaySpeechBtn");
+        if (!button) return;
+        const labels = { idle: "🔊 Réécouter", speaking: "⏸ Mettre en pause", paused: "▶ Reprendre" };
+        button.textContent = labels[state] || labels.idle;
+        button.dataset.speechState = state;
+        button.setAttribute("aria-label", state === "speaking" ? "Mettre en pause la réponse vocale" : state === "paused" ? "Reprendre la réponse vocale" : "Réécouter la dernière réponse");
+      }
       function speakLast() {
-        if (lastSpeech) speak(lastSpeech);
+        const synthesis = window.speechSynthesis;
+        if (synthesis?.speaking && !synthesis.paused) {
+          synthesis.pause();
+          updateSpeechButton("paused");
+        } else if (synthesis?.paused) {
+          synthesis.resume();
+          updateSpeechButton("speaking");
+        } else if (lastSpeech) speak(lastSpeech);
         else toast("Aucune réponse à relire.");
       }
       function stopSpeaking() {
+        speechRequestId++;
         window.speechSynthesis?.cancel();
+        updateSpeechButton("idle");
       }
       document
         .getElementById("quickSearch")
