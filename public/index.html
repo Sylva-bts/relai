@@ -676,10 +676,11 @@
         <button class="navlink" onclick="showPage('home')">Accueil</button
         ><button class="navlink" onclick="showPage('centres')">Centres</button
         ><button class="navlink" onclick="showPage('services')">Services</button
+        ><button class="navlink" onclick="showPage('contacts')">Contacts</button
         ><a class="authlink" id="authLink" href="/formInscri.html">Créer un compte</a><button
           class="avatar"
           aria-label="Profil"
-          onclick="toast('Votre espace personnel arrive bientôt.')"
+          onclick="showPage('profil')"
         >
           ●
         </button>
@@ -758,7 +759,7 @@
               padding: 16px;
               font-size: 16px;
             "
-            onclick="showPage('alerte')"
+            onclick="showPage('alertes')"
           >
             🔔 &nbsp;Alerter mes 3 proches
             <small style="font-weight: 400">— Messages et notifications</small>
@@ -806,6 +807,8 @@
             Consultation</button
           ><button class="filter" onclick="setFilter(this,'Maternité')">
             Maternité
+          </button><button class="filter" onclick="setFilter(this,'Pédiatrie')">
+            Pédiatrie
           </button>
         </div>
         <div id="geoStatus" class="sub" style="margin: 10px 2px 14px">
@@ -815,8 +818,7 @@
         <div class="notice">
           <span>📍</span>
           <div>
-            Les centres affichés sont des exemples de démonstration. Vérifiez
-            les horaires par téléphone avant de vous déplacer.
+            Les informations et horaires proviennent des données cartographiques disponibles et peuvent être incomplètes. Appelez le centre avant de vous déplacer.
           </div>
         </div>
       </section>
@@ -1065,16 +1067,15 @@
         </div>
       </section>
     </main>
-    <section id="alerte" class="page">
+    <section id="contacts" class="page">
       <button class="back" onclick="showPage('home')">← Retour à l’accueil</button>
-      <div class="pagehead"><div><h1>Contacts d’urgence</h1><p>Enregistrez vos trois proches. Après confirmation, un SMS d’alerte leur sera envoyé et le serveur tentera aussi de les appeler.</p></div></div>
+      <div class="pagehead"><div><h1>Contacts d’urgence</h1><p>Enregistrez ou modifiez les trois proches à joindre en cas de besoin.</p></div></div>
       <div class="card">
         <div class="modalhead">
-          <h2>Prévenir mes proches</h2>
-          <span class="badge">Alerte confirmée avant appel</span>
+          <h2>Mes trois contacts</h2>
         </div>
         <p class="sub">
-            Vérifiez vos trois contacts. Les numéros doivent être au format international, par exemple +2250700000000. Après confirmation, SMS et appels partent du serveur.
+            Les numéros doivent être au format international, par exemple +2250700000000.
         </p>
         <div class="field">
           <label>Contact 1</label><input id="emergency1" placeholder="Nom et numéro de téléphone" />
@@ -1085,9 +1086,18 @@
         <div class="field">
           <label>Contact 3</label><input id="emergency3" placeholder="Nom et numéro de téléphone" />
         </div>
-        <button class="btn secondary" style="width:100%;margin-bottom:9px" onclick="saveEmergencyContacts()">Enregistrer les contacts</button>
-        <button class="btn" style="background:#c92c3b;width:100%" onclick="confirmAlert()">Alerter mes 3 proches</button>
+        <button class="btn secondary" style="width:100%" onclick="saveEmergencyContacts()">Enregistrer les contacts</button>
       </div>
+    </section>
+    <section id="alertes" class="page">
+      <button class="back" onclick="showPage('home')">← Retour à l’accueil</button>
+      <div class="pagehead"><div><h1>Alerter mes proches</h1><p>Après confirmation, un message d’urgence et un appel seront lancés vers les trois contacts enregistrés.</p></div></div>
+      <div class="card"><h2>Destinataires</h2><div id="emergencySummary" class="sub" aria-live="polite"></div><div class="cardactions"><button class="btn outline" onclick="showPage('contacts')">Gérer les contacts</button><button class="btn" style="background:#c92c3b" onclick="confirmAlert()">Confirmer et lancer l’alerte</button></div></div>
+    </section>
+    <section id="profil" class="page">
+      <button class="back" onclick="showPage('home')">← Retour à l’accueil</button>
+      <div class="pagehead"><div><h1>Mon profil</h1><p>Informations de votre compte Relais Santé.</p></div></div>
+      <div class="card" id="profileContent"></div>
     </section>
     <div class="toast" id="toast"></div>
     <script>
@@ -1098,8 +1108,9 @@
           distance: "2,1 km",
           services: ["Consultation", "Maternité", "Vaccination"],
           hours: "Lun–Ven 08:00–17:00 · Sam 08:00–13:00",
-          phone: "+225 07 00 00 01 01",
+          phone: "Non renseigné",
           open: true,
+          lat: 5.3598, lon: -3.9826, demo: true,
         },
         {
           name: "Centre médical des Lagunes",
@@ -1107,8 +1118,9 @@
           distance: "4,8 km",
           services: ["Consultation", "Pédiatrie"],
           hours: "Lun–Sam 07:30–18:00",
-          phone: "+225 07 00 00 02 02",
+          phone: "Non renseigné",
           open: true,
+          lat: 5.3231, lon: -4.0180, demo: true,
         },
         {
           name: "Dispensaire de Marcory",
@@ -1116,8 +1128,9 @@
           distance: "6,2 km",
           services: ["Consultation", "Maternité", "Soins infirmiers"],
           hours: "Lun–Ven 08:00–16:00",
-          phone: "+225 07 00 00 03 03",
+          phone: "Non renseigné",
           open: false,
+          lat: 5.2930, lon: -3.9890, demo: true,
         },
         {
           name: "Centre de santé de Yopougon",
@@ -1125,10 +1138,12 @@
           distance: "8,7 km",
           services: ["Consultation", "Vaccination", "Pédiatrie"],
           hours: "Tous les jours 07:00–19:00",
-          phone: "+225 07 00 00 04 04",
+          phone: "Non renseigné",
           open: true,
+          lat: 5.3220, lon: -4.0796, demo: true,
         },
       ];
+      const demoCenterDirectory = centers.filter((center) => center.demo).map((center) => ({ ...center, services: [...center.services] }));
       let filter = "Tous",
         selectedSymptoms = new Set(),
         selectedSlot = "";
@@ -1138,6 +1153,9 @@
       try { assistantHistory = JSON.parse(sessionStorage.getItem("relaiAssistantHistory") || "[]"); } catch { assistantHistory = []; }
       let assistantRequestId = 0;
       let voiceHoldStarted = false;
+      let voicePressTimer = null;
+      let voiceClickTimer = null;
+      let voiceClickCount = 0;
       const authToken = () => localStorage.getItem("relaiToken");
       function authHeaders() { return { "Content-Type": "application/json", Authorization: `Bearer ${authToken() || ""}` }; }
       function storedUser() { try { return JSON.parse(localStorage.getItem("relaiUser") || "null"); } catch { return null; } }
@@ -1145,27 +1163,52 @@
       if (storedUser()) { authLink.textContent = "Se déconnecter"; authLink.href = "#"; authLink.onclick = (e) => { e.preventDefault(); localStorage.removeItem("relaiToken"); localStorage.removeItem("relaiUser"); location.reload(); }; }
       function voicePressStart(event) {
         event.preventDefault();
-        voiceHoldStarted = true;
-        assistantRequestId++;
+        clearTimeout(voiceClickTimer);
+        clearTimeout(voicePressTimer);
+        voiceHoldStarted = false;
         try { event.currentTarget.setPointerCapture?.(event.pointerId); } catch {}
-        stopSpeaking();
-        stopVoiceCapture(true);
-        startVoiceCapture();
+        voicePressTimer = setTimeout(() => {
+          voiceClickCount = 0;
+          voiceHoldStarted = true;
+          assistantRequestId++;
+          stopSpeaking();
+          stopVoiceCapture(true);
+          startVoiceCapture();
+        }, 320);
       }
       function voicePressEnd(event) {
         event.preventDefault();
-        voiceHoldStarted = false;
-        stopVoiceCapture(false);
         event.currentTarget.classList.remove("listening");
-        const button = document.getElementById("listenBtn");
-        if (button) button.textContent = "Maintenir pour parler";
-        if (pendingVoiceTranscript) {
-          const transcript = pendingVoiceTranscript;
-          pendingVoiceTranscript = "";
-          submitVoiceTranscript(transcript);
+        clearTimeout(voicePressTimer);
+        if (voiceHoldStarted) {
+          voiceHoldStarted = false;
+          stopVoiceCapture(false);
+          const button = document.getElementById("listenBtn");
+          if (button) button.textContent = "Maintenir pour parler";
+          if (pendingVoiceTranscript) {
+            const transcript = pendingVoiceTranscript;
+            pendingVoiceTranscript = "";
+            submitVoiceTranscript(transcript);
+          }
+          return;
         }
+        stopVoiceCapture(true);
+        voiceClickCount++;
+        if (voiceClickCount >= 2) {
+          clearTimeout(voiceClickTimer);
+          voiceClickCount = 0;
+          showPage("assistant");
+          return;
+        }
+        voiceClickTimer = setTimeout(() => {
+          voiceClickCount = 0;
+          speak("Relais Santé vous aide à trouver un centre proche, consulter les services de santé, préparer un rendez-vous, obtenir une orientation générale sur vos symptômes et prévenir vos contacts d’urgence après confirmation. Maintenez le bouton pour me parler.");
+        }, 300);
       }
       function voicePressCancel(event) {
+        clearTimeout(voicePressTimer);
+        clearTimeout(voiceClickTimer);
+        voiceClickCount = 0;
         voiceHoldStarted = false;
         stopVoiceCapture(true);
         event?.currentTarget?.classList.remove("listening");
@@ -1173,7 +1216,7 @@
         if (button) button.textContent = "Maintenir pour parler";
       }
       function showPage(id, options = {}) {
-        const pageFiles = { home: "/", centres: "/centres.html", services: "/services.html", rendezvous: "/rendezvous.html", suivi: "/suivi.html", assistant: "/assistant.html", suiviMedical: "/suiviMedical.html", alerte: "/alerte.html" };
+        const pageFiles = { home: "/", centres: "/centres.html", services: "/services.html", rendezvous: "/rendezvous.html", suivi: "/suivi.html", assistant: "/assistant.html", suiviMedical: "/suiviMedical.html", alerte: "/alerte.html", alertes: "/alertes.html", contacts: "/contacts.html", profil: "/profil.html" };
         if (options.updateHistory !== false && pageFiles[id] && id !== currentPage) {
           const target = pageFiles[id];
           if (window.top !== window.self) { window.top.location.href = target; return; }
@@ -1187,13 +1230,19 @@
         if (options.updateHistory !== false && location.hash !== `#${id}`) history.pushState({ page: id }, "", `#${id}`);
         window.scrollTo({ top: 0, behavior: "smooth" });
         if (id === "centres") renderCenters();
-        if (id === "alerte") fillEmergencyInputs();
+        if (id === "contacts") fillEmergencyInputs();
+        if (id === "alertes") renderEmergencySummary();
+        if (id === "profil") renderProfile();
         if (id === "rendezvous") loadAppointments();
       }
       window.addEventListener("popstate", () => showPage(location.hash.slice(1) || "home", { updateHistory: false }));
       window.addEventListener("hashchange", () => { const id = location.hash.slice(1); if (document.getElementById(id)?.classList.contains("page") && currentPage !== id) showPage(id, { updateHistory: false }); });
       const initialPage = location.hash.slice(1);
       if (document.getElementById(initialPage)?.classList.contains("page")) showPage(initialPage, { updateHistory: false });
+      if (initialPage === "centres") {
+        const savedCenterQuery = sessionStorage.getItem("relaiCenterQuery");
+        if (savedCenterQuery) { sessionStorage.removeItem("relaiCenterQuery"); document.getElementById("centerSearch").value = savedCenterQuery; loadLocalCenters({ q: savedCenterQuery }); }
+      }
       function toast(msg) {
         const t = document.getElementById("toast");
         t.textContent = msg;
@@ -1204,11 +1253,38 @@
         const user = storedUser();
         if (!user) { if (confirm("Connectez-vous ou créez un compte pour enregistrer vos contacts d’urgence. Ouvrir l’inscription ?")) location.href = "/formInscri.html"; return; }
         fillEmergencyInputs();
-        showPage("alerte");
+        showPage("contacts");
       }
       function fillEmergencyInputs() {
         const user = storedUser();
         (user?.emergencyContacts || []).forEach((c, i) => { const input = document.getElementById(`emergency${i + 1}`); if (input && !input.value) input.value = `${c.name} — ${c.phone}`; });
+      }
+      function renderEmergencySummary() {
+        const summary = document.getElementById("emergencySummary"), user = storedUser();
+        if (!summary) return;
+        summary.replaceChildren();
+        if (!user) { summary.textContent = "Connectez-vous pour enregistrer vos trois contacts d’urgence."; return; }
+        const contacts = user.emergencyContacts || [];
+        if (contacts.length !== 3) { summary.textContent = "Ajoutez d’abord vos trois contacts d’urgence."; return; }
+        contacts.forEach((contact) => { const row = document.createElement("p"); row.textContent = `${contact.name} : ${contact.phone}`; summary.appendChild(row); });
+      }
+      function renderProfile() {
+        const content = document.getElementById("profileContent"), user = storedUser();
+        if (!content) return;
+        content.replaceChildren();
+        if (!user) {
+          const message = document.createElement("p"); message.textContent = "Connectez-vous ou créez un compte pour consulter votre profil."; content.appendChild(message);
+          const link = document.createElement("a"); link.href = "/formConn.html"; link.textContent = "Se connecter"; content.appendChild(link);
+          return;
+        }
+        [["Nom", user.nom], ["Prénom", user.prenom], ["Contact", user.contact]].forEach(([label, value]) => { const row = document.createElement("p"), strong = document.createElement("strong"); strong.textContent = `${label} : `; row.append(strong, document.createTextNode(value || "")); content.appendChild(row); });
+        const button = document.createElement("button"); button.className = "btn outline"; button.textContent = "Me déconnecter"; button.onclick = logout; content.appendChild(button);
+      }
+      function logout(event) {
+        event?.preventDefault?.();
+        localStorage.removeItem("relaiToken");
+        localStorage.removeItem("relaiUser");
+        location.href = "/";
       }
       function currentEmergencyContacts() {
         return [1,2,3].map(i => { const raw = document.getElementById(`emergency${i}`).value.trim(); const match = raw.match(/^(.*?)\s*[—-]\s*(.+)$/); return match ? { name: match[1].trim(), phone: match[2].trim() } : { name: `Contact ${i}`, phone: raw }; });
@@ -1225,10 +1301,8 @@
         } catch (error) { toast(error.message || "Impossible d’enregistrer les contacts."); }
       }
       async function confirmAlert() {
-        const contacts = currentEmergencyContacts(), user = storedUser();
-        if (!user || contacts.some(c => !c.phone)) { toast("Connectez-vous et renseignez les trois contacts."); return; }
-        const saved = user.emergencyContacts || [];
-        if (contacts.some((c, i) => c.phone !== saved[i]?.phone || c.name !== saved[i]?.name)) { toast("Enregistrez les modifications avant de lancer l’alerte."); return; }
+        const user = storedUser(), contacts = user?.emergencyContacts || [];
+        if (!authToken() || contacts.length !== 3 || contacts.some((contact) => !contact.phone)) { toast("Connectez-vous et enregistrez vos trois contacts d’urgence."); return; }
         if (!confirm(`Confirmer l’alerte ? Un SMS sera envoyé aux trois proches et votre appareil tentera de lancer les appels.\n${contacts.map(c => `${c.name} : ${c.phone}`).join("\n")}`)) return;
         const alertRequest = fetch("/api/alerts", { method: "POST", headers: authHeaders(), body: JSON.stringify({ confirmed: true }) });
         // Les demandes d’appel sont lancées immédiatement après le geste de confirmation.
@@ -1244,29 +1318,45 @@
         showPage("home");
       }
       function renderCenters() {
-        const q = (
-          document.getElementById("centerSearch")?.value ||
-          document.getElementById("quickSearch")?.value ||
-          ""
-        ).toLowerCase();
-        const items = centers.filter(
-          (c) =>
-            (filter === "Tous" ||
-              (filter === "Ouvert" && c.open) ||
-              c.services.some((service) => service.toLocaleLowerCase("fr").includes(filter.replace("Consultation générale", "Consultation").toLocaleLowerCase("fr")))) &&
-            (!q ||
-              `${c.name} ${c.area} ${c.services.join(" ")}`
-                .toLowerCase()
-                .includes(q)),
-        );
-        document.getElementById("centerList").innerHTML = items.length
-          ? items
-              .map(
-                (c) =>
-                  `<article class="card"><div class="facility"><div class="facilityicon">🏥</div><div><h3>${c.name}</h3><div class="sub">📍 ${c.area} · ${c.distance}</div><div class="chips">${c.services.map((s) => `<span class="chip">${s}</span>`).join("")}<span class="chip" style="background:${c.open ? "#e7f5eb" : "#fff1e8"};color:${c.open ? "#267347" : "#9c5c20"}">${c.open ? "Ouvert aujourd’hui" : "Fermé aujourd’hui"}</span></div><div class="hours">🕒 ${c.hours}<br>☎ ${c.phone}</div></div></div><div class="cardactions"><button class="btn" onclick="selectCenter('${c.name.replaceAll("'", "\\'")}')">Prendre rendez-vous</button><button class="btn outline" onclick="window.open('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('${c.name}, ${c.area}'),'_blank')">Itinéraire</button></div></article>`,
-              )
-              .join("")
-          : '<div class="card">Aucun centre ne correspond à cette recherche. Essayez une autre ville ou un autre service.</div>';
+        const inputQuery = document.getElementById("centerSearch")?.value || document.getElementById("quickSearch")?.value || "";
+        const normalize = (value) => String(value || "").toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const q = normalize(inputQuery);
+        let items = centers.filter((center) => {
+          const offered = (center.services || []).map(normalize);
+          const selectedFilter = filter === "Tous" || (filter === "Ouvert" ? center.open === true : offered.some((service) => service.includes(normalize(filter.replace("Consultation générale", "Consultation")))));
+          return selectedFilter && (!q || normalize(`${center.name} ${center.area} ${offered.join(" ")}`).includes(q));
+        });
+        let serviceNeedsConfirmation = false;
+        if (!items.length && filter !== "Tous" && filter !== "Ouvert" && centers.length) {
+          items = centers.filter((center) => !q || normalize(`${center.name} ${center.area} ${(center.services || []).join(" ")}`).includes(q)).slice(0, 20);
+          serviceNeedsConfirmation = items.length > 0;
+        }
+        const list = document.getElementById("centerList");
+        list.replaceChildren();
+        const geoStatus = document.getElementById("geoStatus");
+        if (geoStatus && serviceNeedsConfirmation) geoStatus.textContent = `Les données disponibles ne précisent pas le service « ${filter} ». Voici des centres proches à contacter pour vérifier qu’ils le proposent.`;
+        else if (geoStatus && items.some((center) => center.demo)) geoStatus.textContent = "Données de démonstration : elles ne remplacent pas un annuaire vérifié. Appelez le 185 en cas d’urgence.";
+        if (!items.length) {
+          const empty = document.createElement("div"); empty.className = "card"; empty.textContent = "Aucun centre ne correspond à cette recherche. Essayez une autre ville ou un autre service."; list.appendChild(empty); return;
+        }
+        items.forEach((center) => {
+          const card = document.createElement("article"); card.className = "card";
+          const facility = document.createElement("div"); facility.className = "facility";
+          const icon = document.createElement("div"); icon.className = "facilityicon"; icon.textContent = "🏥";
+          const info = document.createElement("div");
+          const name = document.createElement("h3"); name.textContent = center.name || "Centre de santé";
+          const area = document.createElement("div"); area.className = "sub"; area.textContent = `📍 ${center.area || "Adresse non renseignée"} · ${center.distance || "Distance inconnue"}`;
+          const chips = document.createElement("div"); chips.className = "chips";
+          (center.services || []).forEach((service) => { const chip = document.createElement("span"); chip.className = "chip"; chip.textContent = service; chips.appendChild(chip); });
+          if (center.demo) { const sample = document.createElement("span"); sample.className = "chip"; sample.textContent = "Démonstration"; chips.appendChild(sample); }
+          if (typeof center.open === "boolean") { const status = document.createElement("span"); status.className = "chip"; status.textContent = center.open ? "Ouvert" : "Fermé"; chips.appendChild(status); }
+          const hours = document.createElement("div"); hours.className = "hours"; hours.textContent = `🕒 ${center.hours || "Horaires non renseignés"} · ☎ ${center.phone || "Téléphone non renseigné"}`;
+          info.append(name, area, chips, hours); facility.append(icon, info); card.appendChild(facility);
+          const actions = document.createElement("div"); actions.className = "cardactions";
+          const appointment = document.createElement("button"); appointment.className = "btn"; appointment.textContent = "Prendre rendez-vous"; appointment.addEventListener("click", () => selectCenter(center.name || "Centre de santé"));
+          const directions = document.createElement("button"); directions.className = "btn outline"; directions.textContent = "Itinéraire"; directions.addEventListener("click", () => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${center.name || "Centre de santé"} ${center.area || ""}`)}`, "_blank", "noopener,noreferrer"));
+          actions.append(appointment, directions); card.appendChild(actions); list.appendChild(card);
+        });
       }
       function setFilter(el, f) {
         filter = f;
@@ -1278,10 +1368,31 @@
       }
       async function searchCenters() {
         const input = currentPage === "centres" ? document.getElementById("centerSearch") : document.getElementById("quickSearch");
-        const q = input.value;
-        document.getElementById("centerSearch").value = q;
+        const q = input.value.trim();
+        const normalized = q.toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const service = detectService(normalized);
+        const cities = ["abidjan", "cocody", "yopougon", "abobo", "marcory", "treichville", "plateau", "anyama", "bingerville", "bouake", "bouaké", "korhogo", "daloa", "san pedro"];
+        const city = cities.find((name) => normalized.includes(name.normalize("NFD").replace(/[\u0300-\u036f]/g, "")));
+        const nearby = /proximite|pres de moi|pres d'ici|autour de moi|a cote de moi|proche de moi/.test(normalized);
+        if (nearby) {
+          if (service) sessionStorage.setItem("relaiCenterFilter", service);
+          sessionStorage.setItem("relaiLocateOnLoad", "1");
+          showPage("centres");
+          if (currentPage === "centres") { sessionStorage.removeItem("relaiLocateOnLoad"); locateMe(); }
+          return;
+        }
+        if (service && !city) {
+          openCentersForService(service);
+          return;
+        }
+        const searchQuery = service && city ? city : q;
+        sessionStorage.setItem("relaiCenterQuery", searchQuery);
+        if (service) sessionStorage.setItem("relaiCenterFilter", service);
         showPage("centres");
-        if (q.trim()) await loadLocalCenters({ q }); else renderCenters();
+        if (currentPage === "centres") {
+          document.getElementById("centerSearch").value = searchQuery;
+          if (searchQuery) await loadLocalCenters({ q: searchQuery }); else renderCenters();
+        }
       }
       async function loadLocalCenters(params) {
         const list = document.getElementById("centerList");
@@ -1293,7 +1404,33 @@
           centers = result.centers || [];
           renderCenters();
           if (!centers.length) list.innerHTML = '<div class="card">Aucun centre de santé trouvé pour cette zone. Essayez une ville voisine.</div>';
-        } catch (error) { list.innerHTML = `<div class="card">${error.message || 'Recherche indisponible. Réessayez plus tard.'}</div>`; }
+        } catch (error) {
+          const demoCenters = demoCenterDirectory;
+          let fallback = [];
+          if (params.q) {
+            const query = params.q.toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            fallback = demoCenters.filter((center) => `${center.name} ${center.area}`.toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(query));
+            if (query === "abidjan") fallback = demoCenters;
+          } else if (Number.isFinite(Number(params.lat)) && Number.isFinite(Number(params.lon))) {
+            const radians = (degrees) => degrees * Math.PI / 180;
+            const distance = (center) => {
+              const dLat = radians(center.lat - Number(params.lat)), dLon = radians(center.lon - Number(params.lon));
+              const a = Math.sin(dLat / 2) ** 2 + Math.cos(radians(Number(params.lat))) * Math.cos(radians(center.lat)) * Math.sin(dLon / 2) ** 2;
+              return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            };
+            fallback = demoCenters.map((center) => ({ ...center, distance: `${distance(center).toFixed(1)} km` })).filter((center) => Number.parseFloat(center.distance) <= 20).sort((a, b) => Number.parseFloat(a.distance) - Number.parseFloat(b.distance));
+          }
+          if (fallback.length) {
+            centers = fallback;
+            document.getElementById("geoStatus").textContent = "Connexion aux cartes indisponible. Résultats de démonstration affichés : vérifiez les établissements avant tout déplacement.";
+            renderCenters();
+          } else {
+            list.replaceChildren();
+            const message = document.createElement("div"); message.className = "card";
+            message.textContent = error.message || "Recherche en direct indisponible. Vérifiez votre connexion Internet et réessayez.";
+            list.appendChild(message);
+          }
+        }
       }
       function locateMe() {
         const s = document.getElementById("geoStatus");
@@ -1329,8 +1466,25 @@
         showPage("rendezvous");
       }
       function openCentersForService(service) {
+        sessionStorage.removeItem("relaiCenterQuery");
         sessionStorage.setItem("relaiCenterFilter", service);
         showPage("centres");
+        if (currentPage === "centres") {
+          document.getElementById("centerSearch").value = "";
+          filter = service;
+          document.querySelectorAll(".filter").forEach((button) => button.classList.toggle("selected", button.textContent.trim() === service));
+          renderCenters();
+        }
+      }
+      function detectService(text) {
+        const normalized = String(text || "").toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        if (/pediatr|pediatric|enfant/.test(normalized)) return "Pédiatrie";
+        if (/maternit|grossesse|obstetrique/.test(normalized)) return "Maternité";
+        if (/vaccin/.test(normalized)) return "Vaccination";
+        if (/soins? infirmier|infirmier/.test(normalized)) return "Soins infirmiers";
+        if (/laboratoire|analyse/.test(normalized)) return "Laboratoire";
+        if (/consultation|medecin generaliste/.test(normalized)) return "Consultation";
+        return "";
       }
       const services = [
         "Consultation générale",
@@ -1346,9 +1500,8 @@
             `<button class="tile" onclick="openCentersForService('${s.replaceAll("'", "\\'")}')"><div class="tileart">${["🩺", "🤱", "🧒", "💉", "🩹", "🧪"][i]}</div><div class="tiletext"><b>${s}</b><span>Voir les centres proposant ce service</span></div></button>`,
         )
         .join("");
-      document.getElementById("rdvCenter").innerHTML = centers
-        .map((c) => `<option>${c.name}</option>`)
-        .join("");
+      const rdvCenterSelect = document.getElementById("rdvCenter");
+      rdvCenterSelect.replaceChildren(...centers.map((center) => new Option(center.name, center.name)));
       const selectedCenter = sessionStorage.getItem("relaiSelectedCenter");
       if (selectedCenter) {
         if (![...document.getElementById("rdvCenter").options].some((option) => option.value === selectedCenter)) document.getElementById("rdvCenter").add(new Option(selectedCenter, selectedCenter));
@@ -1407,7 +1560,14 @@
           const response = await fetch("/api/appointments", { headers: authHeaders() });
           const data = await response.json();
           if (!response.ok) throw new Error(data.message || "Impossible de charger vos demandes.");
-          list.innerHTML = data.appointments.length ? data.appointments.map((item) => `<article class="notice"><div><strong>${item.center}</strong><br>${item.service} · ${new Date(item.date).toLocaleDateString("fr-FR")} à ${item.slot}<br>Statut : ${item.status === "pending" ? "En attente de confirmation du centre" : item.status}</div></article>`).join("") : "Aucune demande de rendez-vous enregistrée pour le moment.";
+          list.replaceChildren();
+          if (!data.appointments.length) { list.textContent = "Aucune demande de rendez-vous enregistrée pour le moment."; return; }
+          data.appointments.forEach((item) => {
+            const article = document.createElement("article"); article.className = "notice";
+            const details = document.createElement("div"), heading = document.createElement("strong"); heading.textContent = item.center || "Centre non renseigné";
+            const date = new Date(item.date).toLocaleDateString("fr-FR"), statusText = item.status === "pending" ? "En attente de confirmation du centre" : item.status;
+            details.append(heading, document.createElement("br"), document.createTextNode(`${item.service} · ${date} à ${item.slot} · Statut : ${statusText}`)); article.appendChild(details); list.appendChild(article);
+          });
         } catch (error) { list.textContent = error.message || "Impossible de charger vos demandes."; }
       }
       const symptomNames = [
@@ -1444,16 +1604,17 @@
         let title = "Il manque quelques informations",
           text =
             "Sélectionnez au moins un symptôme pour obtenir une orientation générale.";
+        let isUrgent = false;
         if (sy.length || other) {
-          const urgent =
+          isUrgent =
             sy.includes("Difficulté à respirer") ||
             sy.includes("Douleur thoracique") ||
             temp >= 40;
-          if (urgent) {
+          if (isUrgent) {
             r.classList.add("danger");
             title = "Demandez une aide médicale rapidement";
             text =
-              "Vous avez indiqué un signe qui peut nécessiter une évaluation urgente. Contactez les services d’urgence locaux ou rendez-vous dans un centre sans attendre.";
+              "Vous avez indiqué un signe qui peut nécessiter une aide immédiate. Appelez le SAMU au 185 maintenant. Vous pouvez aussi ouvrir Alertes pour prévenir vos proches.";
           } else if (
             sy.includes("Fièvre / température") &&
             sy.includes("Mal de tête")
@@ -1483,7 +1644,11 @@
             text += ` Autre symptôme à mentionner au soignant : « ${other} ».`;
           text += " Cette aide ne pose pas de diagnostic.";
         }
-        r.innerHTML = `<h3>${title}</h3><p>${text}</p><button class="btn secondary" onclick="showPage('centres')">Trouver un centre de santé</button>`;
+        r.replaceChildren();
+        const heading = document.createElement("h3"); heading.textContent = title;
+        const description = document.createElement("p"); description.textContent = text;
+        const action = document.createElement("button"); action.className = "btn secondary"; action.textContent = isUrgent ? "Ouvrir Alertes" : "Trouver un centre de santé"; action.onclick = () => showPage(isUrgent ? "alertes" : "centres");
+        r.append(heading, description, action);
       }
       function botReply(msg) {
         const s = msg.toLowerCase();
@@ -1517,22 +1682,25 @@
       }
       function localAssistant(message) {
         const text = message.toLocaleLowerCase("fr").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-        if (/(?:centre|hopital|dispensaire|clinique)/.test(text) && /(?:proximite|pr[o]?ximite|pres de moi|pres d'ici|autour de moi|a cote de moi)/.test(text)) {
-          return { page: "centres", searchQuery: "", useLocation: true, answer: "J’ouvre la recherche des centres et je cherche ceux qui sont près de vous. Autorisez la localisation si votre navigateur le demande." };
-        }
-        const service = text.match(/consultation|maternite|pediatrie|vaccination|laboratoire|soins? infirmiers?/);
-        if (service && /centre|hopital|trouver|chercher|rechercher/.test(text)) {
-          const city = text.match(/(?:a|dans|pres de|proche de)\s+([\p{L}-]+(?:\s+[\p{L}-]+){0,2})/u);
-          if (city) return { page: "centres", searchQuery: city[1], useLocation: false, answer: `Je cherche les centres de santé à ${city[1]} pour le service ${service[0]}.` };
-        }
-        if (/alerte|urgence|proche|contact d'urgence/.test(text)) return { page: "alerte", searchQuery: "", answer: "J’ouvre la page de vos contacts d’urgence. Vous pourrez les enregistrer puis confirmer avant de lancer les appels." };
-        if (/rendez|reservation|reserver|creneau|rdv/.test(text)) return { page: "rendezvous", searchQuery: "", answer: "J’ouvre la page de prise de rendez-vous. Vous pourrez choisir un centre, un service et un créneau." };
-        if (/symptome|fievre|toux|douleur|mal de|nausee|respirer/.test(text)) return { page: "suivi", searchQuery: "", answer: "J’ouvre l’orientation des symptômes. Cet outil donne des informations générales et ne pose pas de diagnostic." };
-        if (/suivi medical|dossier medical/.test(text)) return { page: "suiviMedical", searchQuery: "", answer: "J’ouvre la page de suivi médical." };
-        if (service || /service|maternite|pediatrie|vaccination|laboratoire|soin infirmier/.test(text)) return { page: "services", searchQuery: "", answer: `J’ouvre la rubrique des services de santé${service ? `, dont ${service[0]}` : ""}.` };
-        if (/centre|hopital|adresse|localis|proximite|horaire|dispensaire/.test(text)) return { page: "centres", searchQuery: "", answer: "J’ouvre la recherche des centres de santé. Les informations affichées sont des exemples à vérifier auprès des établissements." };
-        if (/assistant|fonctionnalite|fonctionnalites|application/.test(text)) return { page: "assistant", searchQuery: "", answer: "Voici l’assistante Relai Santé. Vous pouvez me demander un centre, un service, un rendez-vous ou une orientation générale." };
-        return { page: "none", searchQuery: "", answer: "Je peux vous guider vers les centres, les services, les rendez-vous, l’orientation des symptômes ou les contacts d’urgence. Que souhaitez-vous ouvrir ?" };
+        const action = /voir|trouv|cherch|recherch|ouvrir|ouvre|veux|voudrais|aimerais|emmene|amene|montre|aller|acceder|rendez|reserver|affiche/.test(text);
+        const service = detectService(text);
+        const cityNames = ["abidjan", "cocody", "yopougon", "abobo", "marcory", "treichville", "plateau", "anyama", "bingerville", "bouake", "korhogo", "daloa", "san pedro"];
+        const city = cityNames.find((name) => text.includes(name));
+        const nearby = /proximite|pres de moi|pres d'ici|autour de moi|a cote de moi|proche de moi/.test(text);
+        if (/douleur.*poitrine|mal.*poitrine|difficulte.*respirer|ne.*respire|perte de connaissance|inconscient|saignement important|convulsion|visage.*affaisse|parole.*difficile|malaise grave/.test(text)) return { page: "none", answer: "Ces signes peuvent nécessiter une aide immédiate. Appelez le SAMU au 185 maintenant. Voulez-vous ouvrir la page d’alerte ?" };
+        if (/suicid|mettre fin a mes jours|ne veux plus vivre/.test(text)) return { page: "none", answer: "Je suis désolé que vous traversiez cela. Ne restez pas seul : appelez un proche et les secours si vous êtes en danger. Voulez-vous ouvrir la page d’alerte ?" };
+        if (service && action) return { page: "centres", searchQuery: city || "", serviceFilter: service, useLocation: nearby, answer: `J’ouvre les centres pour le service ${service}.` };
+        if (/centre|hopital|dispensaire|clinique|adresse|localis|proximite/.test(text) && action) return { page: "centres", searchQuery: city || "", useLocation: nearby, answer: nearby ? "Je lance la recherche des centres proches. Autorisez la localisation si votre navigateur le demande." : city ? `Je recherche les centres de santé à ${city}.` : "J’ouvre la recherche des centres. Vous pouvez saisir une ville ou me localiser." };
+        if (/alerte|urgence|proche|contact d'urgence/.test(text) && action) return { page: "alerte", answer: "J’ouvre vos contacts d’urgence. Vérifiez les destinataires et confirmez vous-même l’envoi." };
+        if (/rendez|reservation|reserver|creneau|rdv/.test(text) && action) return { page: "rendezvous", answer: "J’ouvre la prise de rendez-vous. Choisissez un centre, un service et un créneau." };
+        if (/symptome|fievre|toux|douleur|nausee|respirer/.test(text) && action) return { page: "suivi", answer: "J’ouvre l’orientation générale des symptômes. Elle ne remplace pas l’avis d’un professionnel." };
+        if (/suivi medical|dossier medical/.test(text) && action) return { page: "suiviMedical", answer: "J’ouvre votre suivi médical." };
+        if (/service|maternite|pediatrie|vaccination|laboratoire|soin infirmier/.test(text) && action) return { page: "services", answer: "J’ouvre les services de santé disponibles." };
+        if (/profil|mon compte|mes informations/.test(text) && action) return { page: "home", answer: "Ouvrez votre profil depuis l’icône en haut de la page." };
+        if (/accueil|page principale/.test(text) && action) return { page: "home", answer: "Je vous ramène à l’accueil." };
+        if (/application|fonctionnalite|fonctionnalites|comment utiliser/.test(text)) return { page: "none", answer: "Relais Santé permet de chercher des centres par ville ou proximité, consulter des services, préparer un rendez-vous, obtenir une orientation santé générale et alerter trois proches après confirmation." };
+        if (/sante|fievre|toux|douleur|grossesse|enfant|prevention|symptome|medicament|hygiene/.test(text)) return { page: "none", answer: "Je peux donner des informations générales, mais pas poser de diagnostic ni conseiller une posologie. Pour un avis adapté à votre situation, contactez un professionnel de santé." };
+        return { page: "none", answer: "Je peux uniquement répondre sur la santé et l’utilisation de Relais Santé. Que souhaitez-vous savoir sur l’application ou votre santé ?" };
       }
       async function askAssistant(message) {
         const requestId = ++assistantRequestId;
@@ -1540,7 +1708,9 @@
         sessionStorage.setItem("relaiAssistantHistory", JSON.stringify(assistantHistory.slice(-12)));
         if (currentPage === "assistant") appendBubble("Je cherche…", "bot");
         try {
-          const response = await fetch("/api/assistant", { method: "POST", headers: authHeaders(), body: JSON.stringify({ message, history: assistantHistory.slice(-8, -1) }) });
+          const user = storedUser();
+          const userName = user ? [user.prenom, user.nom].filter(Boolean).join(" ") : "";
+          const response = await fetch("/api/assistant", { method: "POST", headers: authHeaders(), body: JSON.stringify({ message, userName, history: assistantHistory.slice(-8, -1) }) });
           const result = await response.json();
           if (!response.ok) throw new Error(result.message || "L’assistante ne répond pas pour le moment.");
           if (requestId !== assistantRequestId) return;
@@ -1548,10 +1718,14 @@
           if (pending?.textContent === "Je cherche…") pending.remove();
           assistantHistory.push({ role: "assistant", content: result.answer });
           sessionStorage.setItem("relaiAssistantHistory", JSON.stringify(assistantHistory.slice(-12)));
-          if (result.useLocation) openNearbyCenters();
+          if (result.serviceFilter) sessionStorage.setItem("relaiCenterFilter", result.serviceFilter);
+          if (result.searchQuery) sessionStorage.setItem("relaiCenterQuery", result.searchQuery);
+          if (result.useLocation) { sessionStorage.setItem("relaiPendingAssistantSpeech", result.answer); openNearbyCenters(); }
           else if (result.page && result.page !== "none" && document.getElementById(result.page)) {
+            if (result.page !== currentPage) sessionStorage.setItem("relaiPendingAssistantSpeech", result.answer);
             showPage(result.page);
-            if (result.page === "centres" && result.searchQuery) { document.getElementById("centerSearch").value = result.searchQuery; loadLocalCenters({ q: result.searchQuery }); }
+            if (result.page === "centres" && currentPage === "centres" && result.searchQuery) { document.getElementById("centerSearch").value = result.searchQuery; loadLocalCenters({ q: result.searchQuery }); }
+            if (result.page === "centres" && currentPage === "centres" && result.serviceFilter) { filter = result.serviceFilter; renderCenters(); }
           }
           if (currentPage === "assistant") appendBubble(result.answer, "bot");
           else toast(result.answer);
@@ -1561,10 +1735,13 @@
           const pending = document.querySelector("#chat .bubble.bot:last-child");
           if (pending?.textContent === "Je cherche…") pending.remove();
           const fallback = localAssistant(message);
+          fallback.answer = `${/OPENAI_API_KEY|fetch failed|joindre OpenAI/i.test(error.message || "") ? "L’assistante IA n’est pas joignable pour le moment. " : ""}${fallback.answer}`;
           assistantHistory.push({ role: "assistant", content: fallback.answer });
           sessionStorage.setItem("relaiAssistantHistory", JSON.stringify(assistantHistory.slice(-12)));
+          if (fallback.serviceFilter) sessionStorage.setItem("relaiCenterFilter", fallback.serviceFilter);
+          if (fallback.searchQuery) sessionStorage.setItem("relaiCenterQuery", fallback.searchQuery);
           if (fallback.useLocation) openNearbyCenters();
-          else if (fallback.page !== "none") showPage(fallback.page);
+          else if (fallback.page !== "none") { if (fallback.page !== currentPage) sessionStorage.setItem("relaiPendingAssistantSpeech", fallback.answer); showPage(fallback.page); }
           if (currentPage === "assistant") appendBubble(fallback.answer, "bot");
           else toast(fallback.answer);
           speak(fallback.answer);
@@ -1762,6 +1939,11 @@
       if (sessionStorage.getItem("relaiLocateOnLoad") === "1") {
         sessionStorage.removeItem("relaiLocateOnLoad");
         setTimeout(locateMe, 0);
+      }
+      const pendingAssistantSpeech = sessionStorage.getItem("relaiPendingAssistantSpeech");
+      if (pendingAssistantSpeech) {
+        sessionStorage.removeItem("relaiPendingAssistantSpeech");
+        setTimeout(() => speak(pendingAssistantSpeech), 350);
       }
     </script>
   </body>
