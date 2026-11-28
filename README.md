@@ -12,4 +12,8 @@ Les demandes de rendez-vous sont enregistrees dans MongoDB et visibles depuis la
 
 ## Alertes d'urgence
 
-Renseignez `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` et un `TWILIO_FROM_NUMBER` autorise pour SMS et appels. Apres confirmation, le serveur envoie un SMS aux trois contacts en parallele, puis lance les appels vocaux automatisees. Les numeros doivent etre au format international E.164. Twilio doit etre configure pour les pays des destinataires.
+Renseignez `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` et un `TWILIO_FROM_NUMBER` autorise pour SMS et appels. Apres confirmation, le serveur tente les SMS et appels vers les trois contacts. Les numeros doivent etre au format international E.164 et le compte Twilio doit autoriser les destinations.
+
+WhatsApp est envoye directement par l'API WhatsApp Business Cloud de Meta, sans passer par Twilio. Configurez `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_ALERT_TEMPLATE_NAME` et, si necessaire, `WHATSAPP_ALERT_TEMPLATE_LANGUAGE`. Le numero WhatsApp doit etre inscrit a la plateforme Meta ; le numero visible seul ne suffit pas. Le modele approuve doit avoir deux variables de corps : `{{1}}` pour le prenom de l'utilisateur et `{{2}}` pour son telephone. Les messages d'alerte utilisent un modele car ils peuvent etre envoyes hors de la fenetre de conversation. Consultez la [documentation Meta WhatsApp Business](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview).
+
+Le quota OpenAI n'est pas necessaire pour ouvrir une recherche de ville reconnue. Les autres reponses de l'assistante et la transcription audio de secours dependent toujours d'une cle OpenAI avec quota actif.

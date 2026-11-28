@@ -1054,7 +1054,7 @@
         </button>
         <div class="pagehead">
           <div>
-            <h1>Suivi médical</h1>
+            <h1>Suivi medical</h1>
             <p>
               Consultez les informations de suivi partagées par votre
               professionnel de santé.
@@ -1634,7 +1634,7 @@
             text =
               "Plusieurs causes sont possibles. Faites-vous évaluer si la douleur est forte, persistante, localisée, ou si vous ne pouvez pas garder de liquides.";
           } else {
-            title = "Voici une première orientation";
+            title = "Pistes provisoires a confirmer";
             text =
               "Les symptômes décrits peuvent avoir différentes causes. Notez leur évolution et sollicitez un professionnel de santé si cela persiste, s’aggrave ou vous inquiète.";
           }
@@ -1642,7 +1642,7 @@
             text += ` La température saisie (${temp} °C) correspond généralement à de la fièvre; confirmez la mesure et son évolution.`;
           if (other)
             text += ` Autre symptôme à mentionner au soignant : « ${other} ».`;
-          text += " Cette aide ne pose pas de diagnostic.";
+          text += " Ces pistes sont provisoires et ne constituent pas un diagnostic. Seul un professionnel de sante peut poser un diagnostic. Demandez son avis.";
         }
         r.replaceChildren();
         const heading = document.createElement("h3"); heading.textContent = title;
@@ -1689,6 +1689,7 @@
         const nearby = /proximite|pres de moi|pres d'ici|autour de moi|a cote de moi|proche de moi/.test(text);
         if (/douleur.*poitrine|mal.*poitrine|difficulte.*respirer|ne.*respire|perte de connaissance|inconscient|saignement important|convulsion|visage.*affaisse|parole.*difficile|malaise grave/.test(text)) return { page: "none", answer: "Ces signes peuvent nécessiter une aide immédiate. Appelez le SAMU au 185 maintenant. Voulez-vous ouvrir la page d’alerte ?" };
         if (/suicid|mettre fin a mes jours|ne veux plus vivre/.test(text)) return { page: "none", answer: "Je suis désolé que vous traversiez cela. Ne restez pas seul : appelez un proche et les secours si vous êtes en danger. Voulez-vous ouvrir la page d’alerte ?" };
+        if (city && (action || text.trim() === city || /\b(a|dans|de|sur)\s+(la ville d[eu]?)?\s*\w+\s*$/i.test(text))) return { page: "centres", searchQuery: city, answer: `Je recherche automatiquement les centres de santé à ${city}.` };
         if (service && action) return { page: "centres", searchQuery: city || "", serviceFilter: service, useLocation: nearby, answer: `J’ouvre les centres pour le service ${service}.` };
         if (/centre|hopital|dispensaire|clinique|adresse|localis|proximite/.test(text) && action) return { page: "centres", searchQuery: city || "", useLocation: nearby, answer: nearby ? "Je lance la recherche des centres proches. Autorisez la localisation si votre navigateur le demande." : city ? `Je recherche les centres de santé à ${city}.` : "J’ouvre la recherche des centres. Vous pouvez saisir une ville ou me localiser." };
         if (/alerte|urgence|proche|contact d'urgence/.test(text) && action) return { page: "alerte", answer: "J’ouvre vos contacts d’urgence. Vérifiez les destinataires et confirmez vous-même l’envoi." };
@@ -1702,6 +1703,20 @@
         if (/sante|fievre|toux|douleur|grossesse|enfant|prevention|symptome|medicament|hygiene/.test(text)) return { page: "none", answer: "Je peux donner des informations générales, mais pas poser de diagnostic ni conseiller une posologie. Pour un avis adapté à votre situation, contactez un professionnel de santé." };
         return { page: "none", answer: "Je peux uniquement répondre sur la santé et l’utilisation de Relais Santé. Que souhaitez-vous savoir sur l’application ou votre santé ?" };
       }
+      function explainPage(page) {
+        const explanations = {
+          centres: "Cet onglet permet de rechercher des centres de santé par ville ou autour de vous, puis de consulter leurs services et coordonnées.",
+          services: "Cet onglet présente les services de santé disponibles et vous aide à choisir le type de prise en charge recherché.",
+          rendezvous: "Cet onglet permet de préparer une demande de rendez-vous en choisissant un centre, un service, une date et un créneau.",
+          suivi: "Cet onglet donne une première orientation à partir des symptômes renseignés. Il ne remplace pas l’avis d’un professionnel de santé.",
+          suiviMedical: "Cet onglet est destiné au suivi médical et aux informations partagées par votre professionnel de santé.",
+          alertes: "Cet onglet permet de prévenir vos contacts d’urgence après vérification et confirmation de l’envoi.",
+          alerte: "Cet onglet permet de consulter et gérer les contacts qui pourront être joints en cas d’urgence.",
+          contacts: "Cet onglet permet d’enregistrer ou de modifier vos trois contacts d’urgence.",
+          profil: "Cet onglet affiche les informations de votre compte."
+        };
+        return explanations[page] || "Vous êtes dans la rubrique demandée.";
+      }
       async function askAssistant(message) {
         const requestId = ++assistantRequestId;
         assistantHistory.push({ role: "user", content: message });
@@ -1714,6 +1729,7 @@
           const result = await response.json();
           if (!response.ok) throw new Error(result.message || "L’assistante ne répond pas pour le moment.");
           if (requestId !== assistantRequestId) return;
+          if (result.page && result.page !== "none") result.answer = `${result.answer} ${explainPage(result.page)}`;
           const pending = document.querySelector("#chat .bubble.bot:last-child");
           if (pending?.textContent === "Je cherche…") pending.remove();
           assistantHistory.push({ role: "assistant", content: result.answer });
@@ -1736,6 +1752,7 @@
           if (pending?.textContent === "Je cherche…") pending.remove();
           const fallback = localAssistant(message);
           fallback.answer = `${/OPENAI_API_KEY|fetch failed|joindre OpenAI/i.test(error.message || "") ? "L’assistante IA n’est pas joignable pour le moment. " : ""}${fallback.answer}`;
+          if (fallback.page && fallback.page !== "none") fallback.answer = `${fallback.answer} ${explainPage(fallback.page)}`;
           assistantHistory.push({ role: "assistant", content: fallback.answer });
           sessionStorage.setItem("relaiAssistantHistory", JSON.stringify(assistantHistory.slice(-12)));
           if (fallback.serviceFilter) sessionStorage.setItem("relaiCenterFilter", fallback.serviceFilter);

@@ -262,9 +262,15 @@ app.post('/api/alerts', requireDatabase, requireAuth, async (req, res) => {
   if (now - lastAlert < 60_000) return res.status(429).json({ message: 'Une alerte vient déjà d’être envoyée. Réessayez dans une minute si nécessaire.' });
   const [accountSid, authToken] = [process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN];
   const from = process.env.TWILIO_FROM_NUMBER;
-  if (!accountSid || !authToken || !from) {
-    return res.status(503).json({ message: 'Configurez TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN et un numéro Twilio TWILIO_FROM_NUMBER autorisé pour les SMS et les appels.' });
-  }
+  const whatsappPhoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+  const whatsappAccessToken = process.env.WHATSAPP_ACCESS_TOKEN;
+  const whatsappTemplateName = process.env.WHATSAPP_ALERT_TEMPLATE_NAME;
+  const whatsappApiVersion = process.env.WHATSAPP_GRAPH_API_VERSION || 'v27.0';
+  const whatsappTemplateLanguage = process.env.WHATSAPP_ALERT_TEMPLATE_LANGUAGE || 'fr';
+  const smsConfigured = Boolean(accountSid && authToken && from);
+  const whatsappConfigured = Boolean(whatsappPhoneNumberId && whatsappAccessToken && whatsappTemplateName);
+  if (!smsConfigured && !whatsappConfigured) return res.status(503).json({ message: 'Configurez Twilio pour les SMS/appels ou WhatsApp Business Cloud de Meta (identifiant du numero, jeton et modele approuve).' });
+
   try {
     const user = await User.findById(req.userId).select('nom prenom contact emergencyContacts');
     if (!user) return res.status(404).json({ message: 'Compte introuvable.' });
@@ -277,7 +283,7 @@ app.post('/api/alerts', requireDatabase, requireAuth, async (req, res) => {
     const body = `${displayName}-Relais Santé : ${displayName} (${user.prenom} ${user.nom}) a de sérieux problèmes de santé. Veuillez contacter un centre de santé à proximité. Appelez-la au ${user.contact}.`;
     const url = `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(accountSid)}/Messages.json`;
     const authorization = `Basic ${Buffer.from(`${accountSid}:${authToken}`).toString('base64')}`;
-    const results = await Promise.allSettled(contacts.map(async (contact) => {
+    const results = smsConfigured ? await Promise.allSettled(contacts.map(async (contact) => {
       const form = new URLSearchParams({ To: contact.phone, Body: body });
       form.set('From', from);
       const response = await fetch(url, { method: 'POST', headers: { Authorization: authorization, 'Content-Type': 'application/x-www-form-urlencoded' }, body: form });
@@ -287,13 +293,13 @@ app.post('/api/alerts', requireDatabase, requireAuth, async (req, res) => {
       }
       const message = await response.json();
       return { name: contact.name, status: message.status || 'accepted' };
-    }));
+    })) : [];
     const sent = results.filter((result) => result.status === 'fulfilled').map((result) => result.value);
     const failedContacts = results.map((result, index) => result.status === 'rejected' ? contacts[index].name : null).filter(Boolean);
     const failed = failedContacts.length;
     let calls = 0;
     const callFailures = [];
-    if (from) {
+    if (smsConfigured) {
       const spokenName = displayName.replace(/[<&>"']/g, ' ');
       const safeName = user.nom.replace(/[<&>"']/g, ' ');
       const speakNumber = user.contact.replace(/\D/g, '').split('').join(' ');
@@ -306,12 +312,39 @@ app.post('/api/alerts', requireDatabase, requireAuth, async (req, res) => {
       calls = callResults.filter((result) => result.status === 'fulfilled').length;
       callResults.forEach((result, index) => { if (result.status === 'rejected') callFailures.push(contacts[index].name); });
     }
-    if (sent.length || calls) alertCooldowns.set(req.userId, now);
-    const result = { sent: sent.length, calls, total: contacts.length, contacts: sent, failedContacts: [...failedContacts, ...callFailures] };
-    const callSummary = from ? ` et ${calls}/3 appels` : '';
-    if (failed === contacts.length && calls === 0) return res.status(502).json({ ...result, message: `Aucun SMS${from ? ' ni appel' : ''} n’a été accepté. Contactez les secours directement.` });
-    if (failed || callFailures.length) return res.status(207).json({ ...result, message: `${sent.length}/3 SMS${callSummary} acceptés.` });
-    res.json({ ...result, message: `${sent.length}/3 SMS${callSummary} acceptés.` });
+    const whatsappResults = whatsappConfigured ? await Promise.allSettled(contacts.map(async (contact) => {
+      const response = await fetch(`https://graph.facebook.com/${encodeURIComponent(whatsappApiVersion)}/${encodeURIComponent(whatsappPhoneNumberId)}/messages`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${whatsappAccessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          recipient_type: 'individual',
+          to: contact.phone.replace(/\D/g, ''),
+          type: 'template',
+          template: {
+            name: whatsappTemplateName,
+            language: { code: whatsappTemplateLanguage },
+            components: [{ type: 'body', parameters: [{ type: 'text', text: displayName }, { type: 'text', text: user.contact }] }]
+          }
+        }),
+        signal: AbortSignal.timeout(20000)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(String(result.error?.code || response.status));
+      return result;
+    })) : [];
+    const whatsappSent = whatsappResults.filter((result) => result.status === 'fulfilled').length;
+    const whatsappFailed = whatsappResults.filter((result) => result.status === 'rejected').length;
+    const whatsappFailedContacts = whatsappResults.map((result, index) => result.status === 'rejected' ? contacts[index].name : null).filter(Boolean);
+    whatsappResults.forEach((result) => { if (result.status === 'rejected') console.error('Erreur WhatsApp Meta:', result.reason?.message || 'unknown'); });
+    if (sent.length || calls || whatsappSent) alertCooldowns.set(req.userId, now);
+    const channelSummary = [smsConfigured ? `${sent.length}/3 SMS et ${calls}/3 appels` : '', whatsappConfigured ? `${whatsappSent}/3 WhatsApp` : ''].filter(Boolean).join(' ; ');
+    const accepted = sent.length + calls + whatsappSent;
+    const failedCount = failed + callFailures.length + whatsappFailed;
+    const responseBody = { sent: sent.length, calls, whatsappSent, total: contacts.length, failedContacts: [...failedContacts, ...callFailures, ...whatsappFailedContacts] };
+    if (!accepted) return res.status(502).json({ ...responseBody, message: `Aucun message ou appel accepté. ${channelSummary} Vérifiez la configuration des canaux et contactez les secours directement.` });
+    if (failedCount) return res.status(207).json({ ...responseBody, message: `Envoi partiel : ${channelSummary}. Certains destinataires n’ont pas été joints.` });
+    return res.json({ ...responseBody, message: `Alerte transmise : ${channelSummary}.` });
   } catch (error) {
     console.error('Erreur envoi alerte SMS:', error.message);
     res.status(502).json({ message: 'Impossible de transmettre l’alerte SMS. Contactez les secours directement.' });
@@ -320,10 +353,18 @@ app.post('/api/alerts', requireDatabase, requireAuth, async (req, res) => {
 
 app.post('/api/assistant', limitAssistantRequests, async (req, res) => {
   const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) return res.status(503).json({ message: 'L’assistante IA doit être configurée avec OPENAI_API_KEY.' });
   const message = typeof req.body.message === 'string' ? req.body.message.trim().slice(0, 1200) : '';
   if (!message) return res.status(400).json({ message: 'Écrivez ou dictez une question.' });
   const normalizedMessage = message.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const cities = ['abidjan', 'cocody', 'yopougon', 'abobo', 'marcory', 'treichville', 'plateau', 'anyama', 'bingerville', 'bouake', 'korhogo', 'daloa', 'san pedro', 'yamoussoukro', 'gagnoa', 'man', 'divo', 'agboville', 'grand-bassam', 'seguela', 'bondoukou', 'ferkessedougou'];
+  const locationMatch = normalizedMessage.match(/\b(?:a|dans)\s+(?:la ville de\s+)?([a-z][a-z -]{1,40})$/);
+  const mentionedCity = cities.find((city) => new RegExp(`\\b${city.replace('-', '[- ]?')}\\b`, 'i').test(normalizedMessage)) || locationMatch?.[1]?.trim();
+  const requestsCenterSearch = /centre|hopital|dispensaire|clinique|adresse|localis|ville|chercher|rechercher|trouver|trouve|cherche/.test(normalizedMessage);
+  if (mentionedCity && (requestsCenterSearch || normalizedMessage.trim() === mentionedCity || Boolean(locationMatch))) {
+    const cityName = mentionedCity.split(' ').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
+    return res.json({ answer: `J’ouvre la recherche des centres de santé à ${cityName}.`, page: 'centres', searchQuery: cityName, serviceFilter: '', useLocation: false });
+  }
+  if (!apiKey) return res.status(503).json({ message: 'L’assistante IA doit être configurée avec OPENAI_API_KEY.' });
   const requestsNearbyCenter = /centre|hopital|dispensaire|clinique/.test(normalizedMessage) && /proximite|proche de moi|pres de moi|pres d'ici|autour de moi|a cote de moi/.test(normalizedMessage);
   const serviceDefinitions = [
     { value: 'Pédiatrie', pattern: /pediatr|pediatric|enfant|enfants/ },
@@ -365,7 +406,10 @@ app.post('/api/assistant', limitAssistantRequests, async (req, res) => {
     const payload = await response.json();
     if (!response.ok) {
       console.error('Erreur API OpenAI:', payload.error?.type || response.status);
-      return res.status(502).json({ message: 'L’assistante IA est momentanément indisponible.' });
+      const message = payload.error?.code === 'insufficient_quota'
+        ? 'Le quota OpenAI est epuise. Verifiez la facturation du projet ; la recherche de ville reste disponible.'
+        : 'L assistante IA est momentanement indisponible.';
+      return res.status(502).json({ message });
     }
     const output = payload.output?.flatMap((item) => item.content || []).find((item) => item.type === 'output_text')?.text;
     const result = JSON.parse(output || '{}');
