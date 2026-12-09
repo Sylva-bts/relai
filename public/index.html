@@ -212,6 +212,24 @@
         padding: 11px 17px;
         font-weight: 700;
       }
+      .voice-dock {
+        position: fixed;
+        z-index: 20;
+        right: 18px;
+        bottom: max(20px, env(safe-area-inset-bottom));
+        width: 58px;
+        height: 58px;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border-radius: 50%;
+        color: #fff;
+        background: linear-gradient(110deg, #086242, #064a32);
+        box-shadow: 0 5px 18px #092f2060;
+      }
+      .voice-dock .mic { width: 50px; height: 50px; font-size: 22px; box-shadow: none; }
+      .voice-dock .voice-copy { display: none; }
+      .voice-dock .mic.listening { background: #c92c3b; }
       .section-title {
         font: 800 25px Manrope;
         margin: 22px 0 15px;
@@ -701,25 +719,6 @@
             placeholder="Un centre, une ville, un service…"
           /><button onclick="searchCenters()">Rechercher</button>
         </div>
-        <div class="voice-banner">
-          <button
-            class="mic"
-            onpointerdown="voicePressStart(event)"
-            onpointerup="voicePressEnd(event)"
-            onpointercancel="voicePressCancel(event)"
-            onkeydown="if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) voicePressStart(event)"
-            onkeyup="if (event.key === ' ' || event.key === 'Enter') voicePressEnd(event)"
-            oncontextmenu="return false"
-            aria-label="Parler à Relais"
-          >
-            🎙
-          </button>
-          <div>
-            <h2>Parler à Relais</h2>
-            <p>Je vous écoute et je vous réponds.</p>
-          </div>
-          <span class="small" aria-hidden="true">Maintenez pour parler · relâchez pour envoyer</span>
-        </div>
         <h2 class="section-title">Que souhaitez-vous faire&nbsp;?</h2>
         <div class="tiles">
           <button class="tile" onclick="showPage('centres')">
@@ -1067,6 +1066,15 @@
         </div>
       </section>
     </main>
+    <aside class="voice-dock" aria-label="Assistant vocal disponible sur toutes les pages">
+      <button class="mic" id="globalVoiceBtn"
+        onpointerdown="voicePressStart(event)" onpointerup="voicePressEnd(event)"
+        onpointercancel="voicePressCancel(event)" oncontextmenu="return false"
+        onkeydown="if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) voicePressStart(event)"
+        onkeyup="if (event.key === ' ' || event.key === 'Enter') voicePressEnd(event)"
+        aria-label="Maintenir pour parler à Relais">🎙</button>
+      <span class="voice-copy">Parler à Relais</span>
+    </aside>
     <section id="contacts" class="page">
       <button class="back" onclick="showPage('home')">← Retour à l’accueil</button>
       <div class="pagehead"><div><h1>Contacts d’urgence</h1><p>Enregistrez ou modifiez les trois proches à joindre en cas de besoin.</p></div></div>
@@ -1158,6 +1166,7 @@
       let voicePressTimer = null;
       let voiceClickTimer = null;
       let voiceClickCount = 0;
+      let activeVoiceButton = null;
       const authToken = () => localStorage.getItem("relaiToken");
       function authHeaders() { return { "Content-Type": "application/json", Authorization: `Bearer ${authToken() || ""}` }; }
       function storedUser() { try { return JSON.parse(localStorage.getItem("relaiUser") || "null"); } catch { return null; } }
@@ -1165,6 +1174,7 @@
       if (storedUser()) { authLink.textContent = "Se déconnecter"; authLink.href = "#"; authLink.onclick = (e) => { e.preventDefault(); localStorage.removeItem("relaiToken"); localStorage.removeItem("relaiUser"); location.reload(); }; }
       function voicePressStart(event) {
         event.preventDefault();
+        activeVoiceButton = event.currentTarget;
         clearTimeout(voiceClickTimer);
         clearTimeout(voicePressTimer);
         voiceHoldStarted = false;
@@ -1327,17 +1337,6 @@
           toast("Les trois contacts ont été enregistrés.");
         } catch (error) { toast(error.message || "Impossible d’enregistrer les contacts."); }
       }
-      function twilioErrorHint(code) {
-        const hints = {
-          "21408": "Destination bloquee par les Geo Permissions Twilio; verifiez que la Cote d'Ivoire est autorisee.",
-          "21612": "La combinaison expediteur/destinataire n'est pas prise en charge par Twilio.",
-          "21606": "Le numero expediteur n'est pas un numero Twilio autorise pour les SMS.",
-          "20003": "Twilio refuse les identifiants du compte.",
-          "21614": "Le numero destinataire n'est pas un mobile joignable par SMS.",
-          "21657": "Le Sender ID alphanumerique est invalide ou non enregistre pour la Cote d'Ivoire."
-        };
-        return hints[String(code)] || "Consultez ce code dans le journal des erreurs Twilio.";
-      }
       async function confirmAlert() {
         const user = storedUser(), contacts = user?.emergencyContacts || [];
         if (!authToken() || contacts.length !== 3 || contacts.some((contact) => !contact.phone)) { toast("Connectez-vous et enregistrez vos trois contacts d’urgence."); return; }
@@ -1347,11 +1346,12 @@
         toast("Envoi du message d’alerte en cours…");
         try {
           const response = await alertRequest, data = await response.json();
-          const codes = data.providerErrors?.length ? ` Codes Twilio : ${data.providerErrors.map((item) => `${item.channel}/${item.contact}: ${item.code} (${twilioErrorHint(item.code)})`).join("; ")}.` : "";
-          if (!response.ok && response.status !== 207) throw new Error((data.message || "Alert request failed.") + codes);
-          const failed = data.failedContacts?.length ? ` Échec pour : ${data.failedContacts.join(", ")}.` : "";
-          toast((data.message || `Message accepte pour ${data.sent} contact(s) sur 3.`) + failed + codes);
-        } catch (error) { toast(error.message || "Le SMS n’a pas pu être envoyé. Contactez directement les secours."); }
+          if (!response.ok || response.status === 207 || data.failedContacts?.length) {
+            toast("Service indisponible");
+            return;
+          }
+          toast("Alerte transmise.");
+        } catch { toast("Service indisponible"); }
       }
       function closeModal() {
         showPage("home");
@@ -1716,7 +1716,7 @@
         const fallback = symptomAssessment(symptoms, temperature, other);
         const temperatureText = Number.isFinite(temperature) ? " Temp\u00e9rature mesur\u00e9e : " + temperature + " \u00b0C." : "";
         const details = "Sympt\u00f4mes signal\u00e9s : " + (symptoms.join(", ") || "aucun sympt\u00f4me s\u00e9lectionn\u00e9") + "." + temperatureText + (other ? " Pr\u00e9cision : " + other : "");
-        render("L'assistant IA analyse vos sympt\u00f4mes", "Je recherche des hypoth\u00e8ses possibles. Si le service IA est indisponible, une orientation de secours s'affichera.");
+        render("Orientation des symptômes", "Je prépare une première orientation à partir des informations fournies.");
         try {
           const response = await fetch("/api/assistant", {
             method: "POST",
@@ -1730,8 +1730,7 @@
           render("Hypoth\u00e8ses propos\u00e9es par l'assistant IA", data.answer + " Ces hypoth\u00e8ses ne confirment pas un diagnostic; faites-vous examiner par un professionnel de sant\u00e9.", aiUrgent);
         } catch (error) {
           if (requestId !== symptomAnalysisRequestId) return;
-          const quotaNotice = /quota|insufficient_quota/i.test(error.message || "") ? "Le quota OpenAI est atteint. " : "Le service IA est indisponible. ";
-          render("Orientation de secours", quotaNotice + fallback.text + " Cette orientation ne confirme pas un diagnostic; demandez l'avis d'un professionnel de sant\u00e9.");
+          render("Orientation des symptômes", fallback.text + " Cette orientation ne confirme pas un diagnostic; demandez l'avis d'un professionnel de sant\u00e9.");
         }
       }
       function botReply(msg) {
@@ -1852,7 +1851,6 @@
           const pending = document.querySelector("#chat .bubble.bot:last-child");
           if (pending?.textContent === "Je cherche…") pending.remove();
           const fallback = localAssistant(message);
-          fallback.answer = `${/insufficient_quota|quota/i.test(error.message || "") ? "Quota OpenAI atteint : voici une orientation de secours. " : /OPENAI_API_KEY|fetch failed|joindre OpenAI/i.test(error.message || "") ? "Le service IA est temporairement indisponible. Voici une orientation de secours. " : ""}${fallback.answer}`;
           if (fallback.page && fallback.page !== "none") fallback.answer = `${fallback.answer} ${explainPage(fallback.page)}`;
           assistantHistory.push({ role: "assistant", content: fallback.answer });
           sessionStorage.setItem("relaiAssistantHistory", JSON.stringify(assistantHistory.slice(-12)));
@@ -1928,7 +1926,7 @@
             transcribeVoice(audio, sessionId);
       };
           recorder.start(250);
-          const button = document.getElementById("listenBtn") || document.querySelector(".mic");
+          const button = activeVoiceButton || document.getElementById("listenBtn") || document.querySelector(".mic");
           button?.classList.add("listening");
           if (button?.id === "listenBtn") button.textContent = "Je vous écoute… relâchez pour envoyer";
           voiceMaxDurationTimer = setTimeout(() => {
@@ -1977,7 +1975,7 @@
             }
           };
           active.start();
-          const button = document.getElementById("listenBtn") || document.querySelector(".mic");
+          const button = activeVoiceButton || document.getElementById("listenBtn") || document.querySelector(".mic");
           button?.classList.add("listening");
           if (button?.id === "listenBtn") button.textContent = "Je vous écoute… relâchez pour envoyer";
         } catch {
